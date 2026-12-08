@@ -471,8 +471,17 @@ function selCard(p,fromList){var s=$('msel'),ks=(p.keys||[]).map(K),cr=criFor(ks
   s.innerHTML='<div class="row" style="flex-wrap:nowrap"><b style="flex:1">'+(p.al==2?'🔴 ':p.al==1?'🟡 ':'')+esc(p.n)+'</b><button class="btn txt s" onclick="closeSel()" aria-label="Fermer">✕</button></div>'+(col?'':progBar(p.pg))+
     cr.map(function(o){var st=status(o);return '<div class="row sm" style="margin:4px 0"><span class="pill p-'+st+'">'+slab(st)+'</span><span>'+esc(cno(o))+' — '+esc(TYPES[o.type]||'')+'</span></div>'}).join('')+
     '<div class="mut sm">'+esc(TLAB[col?p.ft:'base']||'')+'</div><div class="sm" style="white-space:pre-line;margin-top:4px">'+esc(p.sub)+'</div>'+
-    '<p class="row" style="margin-bottom:0">'+(col?'':'<button class="btn s" onclick="fiche(\''+esc(K(p.k))+'\')">📋 Fiche chantier</button>')+'<a class="btn ton s" href="https://www.google.com/maps/dir/?api=1&destination='+p.la+','+p.lo+'" target="_blank" rel="noopener">🧭 Itinéraire</a><button class="btn txt s" onclick="infoPt('+p.la+','+p.lo+',\''+esc(String(p.n).replace(/'/g,' '))+'\')">ℹ️ Infos</button><button class="btn txt s" id="atb">'+(TRIP.indexOf(p)>=0?'➖ Retirer du trajet':'➕ Ajouter au trajet')+'</button>'+(fromList&&g&&g.length>1?'<button class="btn txt s" id="bk">‹ Liste</button>':'')+'</p>';
-  s.classList.remove('hide');if($('bk'))$('bk').onclick=function(){selList(g)};$('atb').onclick=function(){addTrip(p);selCard(p,fromList)};fixProg()}
+    '<p class="row" style="margin-bottom:0">'+(col?'':'<button class="btn s" onclick="fiche(\''+esc(K(p.k))+'\')">📋 Fiche chantier</button>')+'<a class="btn ton s" href="https://www.google.com/maps/dir/?api=1&destination='+p.la+','+p.lo+'" target="_blank" rel="noopener">🧭 Itinéraire</a><button class="btn txt s" onclick="infoPt('+p.la+','+p.lo+',\''+esc(String(p.n).replace(/'/g,' '))+'\')">ℹ️ Infos</button><button class="btn txt s" id="wab">💬 WhatsApp</button><button class="btn txt s" id="atb">'+(TRIP.indexOf(p)>=0?'➖ Retirer du trajet':'➕ Ajouter au trajet')+'</button>'+(fromList&&g&&g.length>1?'<button class="btn txt s" id="bk">‹ Liste</button>':'')+'</p>';
+  s.classList.remove('hide');if($('bk'))$('bk').onclick=function(){selList(g)};$('atb').onclick=function(){addTrip(p);selCard(p,fromList)};$('wab').onclick=function(){waPt(p)};fixProg()}
+/* envoi du point GPS sur WhatsApp : application WhatsApp du PC, WhatsApp Web, ou téléphone */
+var WATXT='';
+function waPt(p){var x=(p.keys||[]).filter(function(k){return /^XF/.test(k)})[0]||'';
+  WATXT='📍 '+p.n+(x?' — '+x:'')+'\n'+String(p.sub||'').split('\n').slice(0,2).join('\n')+'\nhttps://www.google.com/maps/search/?api=1&query='+p.la+','+p.lo+'\n(envoyé depuis SK Lift Web)';
+  var e=encodeURIComponent(WATXT);
+  ov('<h2>💬 Envoyer le point sur WhatsApp</h2><pre class="sm" style="white-space:pre-wrap;background:var(--surfaceVariant);padding:10px;border-radius:12px">'+esc(WATXT)+'</pre>'+
+    '<p class="row"><a class="btn" href="whatsapp://send?text='+e+'">🖥 Application WhatsApp (PC)</a><a class="btn ton" href="https://web.whatsapp.com/send?text='+e+'" target="_blank" rel="noopener">🌐 WhatsApp Web</a><a class="btn txt" href="https://wa.me/?text='+e+'" target="_blank" rel="noopener">📱 Téléphone</a></p>'+
+    '<p class="row"><button class="btn txt s" onclick="waCopy(this)">📋 Copier le texte</button></p><p class="mut sm">Choisis ensuite la conversation dans WhatsApp, puis envoie.</p>')}
+function waCopy(b){try{navigator.clipboard.writeText(WATXT).then(function(){b.textContent='✓ Copié'})}catch(e){toast('Copie impossible',1)}}
 function fullMap(){var w=$('mw'),on=!w.classList.contains('full');w.classList.toggle('full',on);$('fsb').textContent=on?'✕':'⛶';
   try{if(on&&document.documentElement.requestFullscreen&&window.innerWidth>760)document.documentElement.requestFullscreen().catch(function(){});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}
   setTimeout(function(){MAP.invalidateSize();count()},80)}
