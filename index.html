@@ -27,6 +27,7 @@ body{margin:0;font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;b
 body.bgimg::before,body.bgimg::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--bgv),var(--bgu);background-size:cover;background-position:center bottom;background-repeat:no-repeat}
 body.bgimg::after{display:none}
 @media(min-aspect-ratio:5/4) and (min-width:900px){body.bgimg::before{inset:-40px;filter:blur(22px) saturate(1.1);transform:scale(1.05)}body.bgimg::after{display:block;background-size:cover,contain;background-position:center}}
+@media(min-aspect-ratio:5/4) and (min-width:900px){body.bgimg.pcbg::before{inset:0;filter:none;transform:none;background-image:var(--bgv),var(--bgp);background-size:cover;background-position:center}body.bgimg.pcbg::after{display:none}}
 b,strong,h1,h2,h3,.t{font-weight:var(--fwb)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button,input,select,textarea{font:inherit;font-weight:inherit;color:inherit}
@@ -218,12 +219,15 @@ function saveMF(){store('skw_map',JSON.stringify({hid:MF.hid,stop:MF.stop,hidePv
 
 /* ================= apparence (celle de l'appli de la personne) ================= */
 function isDark(u){var th=(u&&u.th)||'auto';if(th=='clair')return false;if(th=='sombre'||th=='adapt')return true;return !!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
+var PCBG={'neigedargent':'neige','veilleerouge':'rouge','nuitbleue':'nuit','foretdesapins':'sapin','arcenciel':'sp_arc','chaudrondor':'sp_or','tavernerouge':'sp_taverne','trefleclair':'sp_clair','criquebleue':'ete_crique','lacdemontagne':'ete_lac','coucherdesoleil':'ete_soleil','plageblanche':'ete_plage','manoirbleu':'hw_manoir','chaudrondesorciere':'hw_sorciere','lunedesang':'hw_sang','brumedautomne':'hw_brume'};
+function pcBg(u){var b=document.body,k=u&&(u.id||PCBG[String(u.name||'').normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase()]);if(!u||!u.bg||!k){b.classList.remove('pcbg');return}var f='themes/'+k+'.jpg';if(b.getAttribute('data-pc')==f&&b.classList.contains('pcbg'))return;b.setAttribute('data-pc',f);var im=new Image();im.onload=function(){if(b.getAttribute('data-pc')!=f)return;b.style.setProperty('--bgp','url('+f+')');b.classList.add('pcbg')};im.onerror=function(){b.classList.remove('pcbg')};im.src=f}
 function applyUi(u){u=u||{};var dark=isDark(u),sc=u.one||(dark?u.dark:u.light)||(dark?DEF.dark:DEF.light),base=dark?DEF.dark:DEF.light,r=document.documentElement.style;
   Object.keys(base).forEach(function(k){r.setProperty('--'+k,sc[k]||base[k])});
   document.querySelector('meta[name=theme-color]').setAttribute('content',sc.surface||base.surface);
   r.colorScheme=u.one?'light dark':(dark?'dark':'light');
   r.setProperty('--fw',u.fb?'700':'400');r.setProperty('--fwb',u.fb?'800':'600');r.fontSize=(16*(FS[u.fs==null?1:u.fs]||1))+'px';
   var b=document.body;if(u.bg){var v=(u.veil||[]).join(',');b.style.setProperty('--bgv',v?'linear-gradient('+v+')':'linear-gradient(transparent,transparent)');b.style.setProperty('--bgu','url(data:image/jpeg;base64,'+u.bg+')');b.classList.add('bgimg')}else{b.style.removeProperty('--bgu');b.classList.remove('bgimg')}
+  pcBg(u);
   $('sub').textContent=u.name?'Web · '+u.name:'Web'}
 try{applyUi(JSON.parse(load('skw_ui')||'{}'))}catch(e){}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){try{applyUi(D&&D.ui||JSON.parse(load('skw_ui')||'{}'))}catch(e){}});
