@@ -386,8 +386,8 @@ function criRows(){var o2={open:0,ack:1,lift:2},q=nz(F.cq).split(' ').filter(Boo
 
 /* ---- réserves ---- */
 function resList(){var q=nz(F.rq).split(' ').filter(Boolean);return (D.res||[]).filter(function(r){return meOk(r.cdt)}).filter(function(r){return !F.rc||String(r.cdt||'').split(/[;,]/).map(nz).indexOf(nz(F.rc))>=0}).filter(function(r){if(!q.length)return true;var hh=nz([r.ch,r.xf,r.ov,r.by,r.cdt,r.ad,r.vil,(r.l||[]).map(function(x){return x.t+' '+(x.c||'')}).join(' ')].join(' '));return q.every(function(x){return hh.indexOf(x)>=0})}).sort(function(a,b){return (b.da||'').localeCompare(a.da||'')})}
-function vRes(){var cd={};(D.res||[]).forEach(function(r){String(r.cdt||'').split(/[;,]/).forEach(function(x){x=x.trim();if(x)cd[x]=1})});var l=resList();
-  var h='<div class="chips"><button class="chip'+(!F.rc?' on':'')+'" onclick="F.rc=\'\';show(\'res\')">Tous les conducteurs</button>'+Object.keys(cd).sort().map(function(x){return '<button class="chip'+(F.rc==x?' on':'')+'" data-c="'+esc(x)+'" onclick="F.rc=this.dataset.c;show(\'res\')">'+avImg(x,18)+esc(x)+'</button>'}).join('')+'</div>';
+function vRes(){var cd={};(D.res||[]).filter(function(r){return meOk(r.cdt)}).forEach(function(r){String(r.cdt||'').split(/[;,]/).forEach(function(x){x=x.trim();if(x)cd[x]=(cd[x]||0)+1})});if(F.rc&&!cd[F.rc])F.rc='';   /* 14.81 : pastilles = conducteurs réellement visibles (filtre « Mes chantiers » compris) */var l=resList();
+  var h='<div class="chips"><button class="chip'+(!F.rc?' on':'')+'" onclick="F.rc=\'\';show(\'res\')">Tous les conducteurs</button>'+Object.keys(cd).sort().map(function(x){return '<button class="chip'+(F.rc==x?' on':'')+'" data-c="'+esc(x)+'" onclick="F.rc=this.dataset.c;show(\'res\')">'+avImg(x,18)+esc(x)+' <span class="mut sm">'+cd[x]+'</span></button>'}).join('')+'</div>';
   h='<p class="row"><span class="sp"></span><button class="btn txt s" onclick="xl(\'res\')">⬇ Excel</button></p><input id="rq" placeholder="🔍 Chantier, XF, OV, technicien, texte de réserve…" value="'+esc(F.rq)+'" autocomplete="off">'+h;
   return h+'<div id="rsl">'+resRows()+'</div>'}
 function resRows(){var l=resList(),q=nz(F.rq);
