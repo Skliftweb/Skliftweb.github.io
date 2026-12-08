@@ -148,7 +148,7 @@ h2{font-size:1.1rem;margin:0 0 8px}h3{font-size:1rem;margin:14px 0 6px}
     <div class="logo">SK Lift</div>
     <p class="mut" style="text-align:center;margin-top:0">Version web — hors poste d’entreprise</p>
     <div class="card out">
-      <div id="s1"><p class="mut" style="margin-top:0">Réservé aux personnes autorisées par l’administrateur. La connexion se valide sur ton téléphone (appli SK Lift).</p><input id="mail" type="email" placeholder="Mail pro" autocomplete="email"><p><button class="btn" onclick="ask()">Se connecter</button></p></div>
+      <div id="s1"><p class="mut" style="margin-top:0">Réservé aux personnes autorisées par l’administrateur. La connexion se valide sur ton téléphone (appli SK Lift).</p><input id="mail" type="text" placeholder="Mail pro ou identifiant" autocomplete="username" autocapitalize="off" spellcheck="false"><p><button class="btn" onclick="ask()">Se connecter</button></p></div>
       <div id="s3" class="hide" style="text-align:center"><p class="mut" style="margin-top:0">Sur ton téléphone : appli SK Lift › Paramètres › 🌐 SK Lift Web › <b>« Valider une connexion »</b>. Vérifie que le code est le même, puis valide.</p><div id="pcode" style="font-size:2.4rem;font-weight:700;letter-spacing:.3em;margin:10px 0"></div><p class="mut sm" id="pwait">En attente de la validation… (5 minutes)</p><button class="btn txt" onclick="stopPhone();back()">Annuler</button></div>
       <div id="s2" class="hide"><input id="code" inputmode="numeric" maxlength="6" placeholder="Code à 6 chiffres" autocomplete="one-time-code"><p class="row"><button class="btn" onclick="check()">Se connecter</button><button class="btn txt" onclick="back()">Changer d’adresse</button></p></div>
       <div id="lm"></div>
@@ -240,7 +240,7 @@ var PT=null;function stopPhone(){if(PT){clearInterval(PT);PT=null}}
 function askMail(m){run('requestCode',[m],function(r){note('lm',r);$('s1').classList.add('hide');$('s2').classList.remove('hide');$('code').focus()},function(e){note('lm',e,1)})}
 function ask(){var m=$('mail').value.trim();if(!m)return;note('lm','Demande…');stopPhone();
   run('loginStart',[m],function(r){$('lm').innerHTML='';
-    if(r.mode=='mail'){note('lm','Un code vient d’être envoyé à ton mail (valable 10 minutes).');$('s1').classList.add('hide');$('s2').classList.remove('hide');$('code').focus();return}
+    if(r.mode=='mail'){note('lm','Un code vient d’être envoyé à ton adresse mail (valable 10 minutes).');$('s1').classList.add('hide');$('s2').classList.remove('hide');$('code').focus();return}
     if(r.mode=='link'){note('lm','Ton téléphone n’est pas encore lié : appli SK Lift › Paramètres › 🌐 SK Lift Web › « Lier ce téléphone », puis attends la validation de l’administrateur.',1);return}
     $('s1').classList.add('hide');$('s3').classList.remove('hide');$('pcode').textContent=String(r.code).replace(/(\d{3})(\d{3})/,'$1 $2');var t0=Date.now(),busy=false;
     PT=setInterval(function(){if(busy)return;if(Date.now()-t0>300000){stopPhone();$('pwait').textContent='Délai dépassé : recommence.';return}busy=true;
