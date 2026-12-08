@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="config.js?v=1361"></script>
+<script src="config.js?v=148"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -198,12 +198,18 @@ function short(n){var w=String(n||'').trim().split(/\s+/);return w.length>=2?w[0
 function store(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 /* 13.6 : la page (GitHub) appelle le moteur (script Google) — adresse dans config.js */
+/* 14.8 : plusieurs agences = plusieurs moteurs (config.js : ENGINES = [{n:'Agence', u:'…/exec'}, …]) ; sans ENGINES : le moteur API seul */
+function okU(u){return typeof u=='string'&&/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)}
+function ENG(){var l=(typeof ENGINES!='undefined'&&Array.isArray(ENGINES)?ENGINES:[]).filter(function(e){return e&&okU(e.u)});if(!l.length&&okU(typeof API=='string'?API:''))l=[{n:'',u:API}];return l}
+function engName(u){var e=ENG().filter(function(x){return x.u==u})[0];return e?e.n:''}
+function EU(){var l=ENG();if(S&&S.eu&&l.some(function(e){return e.u==S.eu}))return S.eu;return l.length?l[0].u:''}
+function runAt(u,fn,args,ok,ko){fetch(u,{method:'POST',body:JSON.stringify({fn:fn,args:args||[]}),redirect:'follow',credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)ok&&ok(j.r);else ko&&ko((j&&j.err)||'Erreur du serveur.')}).catch(function(){ko&&ko('Connexion impossible : vérifie ta connexion internet, puis réessaie.')})}
 function run(fn,args,ok,ko){var fail=function(m){if(/Session|Accès web/.test(m)){bye(m);return}(ko||function(x){toast(x,1)})(m)};
-  if(typeof API!='string'||!/^https:\/\/script\.google\.com\/.+\/exec$/.test(API)){
+  if(!ENG().length){
     /* config.js encore en cache (ancienne version) : on le recharge une fois, sans cache */
     if(!run.retried){run.retried=1;var sc=document.createElement('script');sc.src='config.js?t='+Date.now();sc.onload=function(){run(fn,args,ok,ko)};sc.onerror=function(){fail('Adresse du moteur absente : vérifie le fichier config.js du site.')};document.head.appendChild(sc);return}
     fail('Adresse du moteur absente : vérifie le fichier config.js du site.');return}
-  fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args||[]}),redirect:'follow',credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)ok&&ok(j.r);else fail((j&&j.err)||'Erreur du serveur.')}).catch(function(){fail('Connexion impossible : vérifie ta connexion internet, puis réessaie.')})}
+  runAt(EU(),fn,args,ok,fail)}
 function note(el,t,bad){var x=$(el);if(x)x.innerHTML='<div class="msg '+(bad?'err':'ok')+'">'+esc(t)+'</div>'}
 function toast(t,bad){ov('<div class="msg '+(bad?'err':'ok')+'">'+esc(t)+'</div>')}
 function ov(h){$('ovc').innerHTML=h+'<p style="text-align:right;margin-bottom:0"><button class="btn txt" onclick="closeOv()">Fermer</button></p>';$('ov').classList.remove('hide')}
@@ -220,7 +226,7 @@ function saveMF(){store('skw_map',JSON.stringify({hid:MF.hid,stop:MF.stop,hidePv
 /* ================= apparence (celle de l'appli de la personne) ================= */
 function isDark(u){var th=(u&&u.th)||'auto';if(th=='clair')return false;if(th=='sombre'||th=='adapt')return true;return !!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
 var PCBG={'neigedargent':'neige','veilleerouge':'rouge','nuitbleue':'nuit','foretdesapins':'sapin','arcenciel':'sp_arc','chaudrondor':'sp_or','tavernerouge':'sp_taverne','trefleclair':'sp_clair','criquebleue':'ete_crique','lacdemontagne':'ete_lac','coucherdesoleil':'ete_soleil','plageblanche':'ete_plage','manoirbleu':'hw_manoir','chaudrondesorciere':'hw_sorciere','lunedesang':'hw_sang','brumedautomne':'hw_brume'};
-function pcBg(u){var b=document.body,k=u&&(u.id||PCBG[String(u.name||'').normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase()]);if(!u||!u.bg||!k){b.classList.remove('pcbg');return}var f='themes/'+k+'.jpg';if(b.getAttribute('data-pc')==f&&b.classList.contains('pcbg'))return;b.setAttribute('data-pc',f);var im=new Image();im.onload=function(){if(b.getAttribute('data-pc')!=f)return;b.style.setProperty('--bgp','url('+f+')');b.classList.add('pcbg')};im.onerror=function(){b.classList.remove('pcbg')};im.src=f}
+function pcBg(u){var b=document.body,k=u&&(u.id||PCBG[String(u.name||'').normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase()]);if(u&&u.bg&&u.bgpc){b.setAttribute('data-pc','');b.style.setProperty('--bgp','url(data:image/jpeg;base64,'+u.bgpc+')');b.classList.add('pcbg');return}if(!u||!u.bg||!k){b.classList.remove('pcbg');return}var f='themes/'+k+'.jpg';if(b.getAttribute('data-pc')==f&&b.classList.contains('pcbg'))return;b.setAttribute('data-pc',f);var im=new Image();im.onload=function(){if(b.getAttribute('data-pc')!=f)return;b.style.setProperty('--bgp','url('+f+')');b.classList.add('pcbg')};im.onerror=function(){b.classList.remove('pcbg')};im.src=f}
 function applyUi(u){u=u||{};var dark=isDark(u),sc=u.one||(dark?u.dark:u.light)||(dark?DEF.dark:DEF.light),base=dark?DEF.dark:DEF.light,r=document.documentElement.style;
   Object.keys(base).forEach(function(k){r.setProperty('--'+k,sc[k]||base[k])});
   document.querySelector('meta[name=theme-color]').setAttribute('content',sc.surface||base.surface);
@@ -228,7 +234,7 @@ function applyUi(u){u=u||{};var dark=isDark(u),sc=u.one||(dark?u.dark:u.light)||
   r.setProperty('--fw',u.fb?'700':'400');r.setProperty('--fwb',u.fb?'800':'600');r.fontSize=(16*(FS[u.fs==null?1:u.fs]||1))+'px';
   var b=document.body;if(u.bg){var v=(u.veil||[]).join(',');b.style.setProperty('--bgv',v?'linear-gradient('+v+')':'linear-gradient(transparent,transparent)');b.style.setProperty('--bgu','url(data:image/jpeg;base64,'+u.bg+')');b.classList.add('bgimg')}else{b.style.removeProperty('--bgu');b.classList.remove('bgimg')}
   pcBg(u);
-  $('sub').textContent=u.name?'Web · '+u.name:'Web'}
+  var en=ENG().length>1&&S?engName(EU()):'';$('sub').textContent='Web'+(en?' · '+en:'')+(u.name?' · '+u.name:'')}
 try{applyUi(JSON.parse(load('skw_ui')||'{}'))}catch(e){}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){try{applyUi(D&&D.ui||JSON.parse(load('skw_ui')||'{}'))}catch(e){}});
 
@@ -241,17 +247,28 @@ function whoOf(s){var p=(D.prof||[]).slice().sort(function(a,b){return b.n.lengt
 /* ================= connexion ================= */
 /* 14.1 : connexion validée sur le téléphone ; code par mail seulement si l'administrateur l'a ouvert */
 var PT=null;function stopPhone(){if(PT){clearInterval(PT);PT=null}}
-function askMail(m){run('requestCode',[m],function(r){note('lm',r);$('s1').classList.add('hide');$('s2').classList.remove('hide');$('code').focus()},function(e){note('lm',e,1)})}
+var LE='';function askMail(m){runAt(LE||EU(),'requestCode',[m],function(r){note('lm',r);$('s1').classList.add('hide');$('s2').classList.remove('hide');$('code').focus()},function(e){note('lm',e,1)})}
 function ask(){var m=$('mail').value.trim();if(!m)return;note('lm','Demande…');stopPhone();
-  run('loginStart',[m],function(r){$('lm').innerHTML='';
-    if(r.mode=='mail'){note('lm','Un code vient d’être envoyé à ton adresse mail (valable 10 minutes).');$('s1').classList.add('hide');$('s2').classList.remove('hide');$('code').focus();return}
-    if(r.mode=='link'){note('lm','Ton téléphone n’est pas encore lié : appli SK Lift › Paramètres › 🌐 SK Lift Web › « Lier ce téléphone », puis attends la validation de l’administrateur.',1);return}
-    $('s1').classList.add('hide');$('s3').classList.remove('hide');$('pcode').textContent=String(r.code).replace(/(\d{3})(\d{3})/,'$1 $2');var t0=Date.now(),busy=false;
-    PT=setInterval(function(){if(busy)return;if(Date.now()-t0>300000){stopPhone();$('pwait').textContent='Délai dépassé : recommence.';return}busy=true;
-      run('loginCheck',[m,r.code],function(x){busy=false;if(x&&x.tok){stopPhone();S=x;store('skw',JSON.stringify(x));$('s3').classList.add('hide');$('s1').classList.remove('hide');start()}},function(e){busy=false;stopPhone();$('s3').classList.add('hide');$('s1').classList.remove('hide');note('lm',e,1)})},3000)},
-  function(e){if(/fonction inconnue/.test(e))askMail(m);else note('lm',e,1)})}
+  if(!ENG().length){run('loginStart',[m],function(){},function(e){note('lm',e,1)});return}
+  /* 14.8 : tous les moteurs reçoivent le MÊME code ; seul celui qui connaît la personne le fait valider sur son téléphone */
+  var pref=load('skw_pref'),L=ENG().filter(function(e){return !pref||e.u==pref});if(!L.length)L=ENG();
+  var want=('000000'+Math.floor(Math.random()*1e6)).slice(-6),res=[],left=L.length;
+  L.forEach(function(e){runAt(e.u,'loginStart',[m,want],function(r){res.push({u:e.u,r:r});if(!--left)done()},function(x){res.push({u:e.u,err:x});if(!--left)done()})});
+  function done(){$('lm').innerHTML='';
+    var ml=res.filter(function(x){return x.r&&x.r.mode=='mail'})[0],lk=res.filter(function(x){return x.r&&x.r.mode=='link'})[0],ph=res.filter(function(x){return x.r&&x.r.mode=='phone'}),er=res.filter(function(x){return x.err});
+    if(ml){LE=ml.u;note('lm','Un code vient d’être envoyé à ton adresse mail (valable 10 minutes).');$('s1').classList.add('hide');$('s2').classList.remove('hide');$('code').focus();return}
+    if(lk){note('lm','Ton téléphone n’est pas encore lié : appli SK Lift › Paramètres › 🌐 SK Lift Web › « Lier ce téléphone », puis attends la validation de l’administrateur.',1);return}
+    if(!ph.length){var e0=er.length?er[0].err:'Erreur du serveur.';if(/fonction inconnue/.test(e0)){LE=er[0].u;askMail(m)}else note('lm',e0,1);return}
+    var code=ph.length==1?ph[0].r.code:want,wait=ph.map(function(x){return x.u}),lastErr='';
+    $('s1').classList.add('hide');$('s3').classList.remove('hide');$('pcode').textContent=String(code).replace(/(\d{3})(\d{3})/,'$1 $2');var t0=Date.now(),busy=0;
+    PT=setInterval(function(){if(busy)return;if(Date.now()-t0>300000){stopPhone();$('pwait').textContent='Délai dépassé : recommence.';return}
+      wait.slice().forEach(function(u){busy++;
+        runAt(u,'loginCheck',[m,code],function(x){busy--;if(x&&x.tok&&PT){stopPhone();x.eu=u;S=x;store('skw',JSON.stringify(x));store('skw_pref',null);$('s3').classList.add('hide');$('s1').classList.remove('hide');start()}},
+          function(e){busy--;lastErr=e;wait=wait.filter(function(v){return v!=u});if(!wait.length&&PT){stopPhone();$('s3').classList.add('hide');$('s1').classList.remove('hide');note('lm',lastErr,1)}})})},3000)}}
 function back(){$('s2').classList.add('hide');$('s3').classList.add('hide');$('s1').classList.remove('hide');$('lm').innerHTML=''}
-function check(){run('verifyCode',[$('mail').value.trim(),$('code').value.trim()],function(r){S=r;store('skw',JSON.stringify(r));start()},function(e){note('lm',e,1)})}
+function check(){var u=LE||EU();runAt(u,'verifyCode',[$('mail').value.trim(),$('code').value.trim()],function(r){r.eu=u;S=r;store('skw',JSON.stringify(r));store('skw_pref',null);start()},function(e){note('lm',e,1)})}
+/* 14.8 : changer d'agence (personne inscrite sur plusieurs moteurs) */
+function goEng(u){store('skw_pref',u);bye('Connecte-toi à l’agence « '+engName(u)+'» : la validation se fait sur ton téléphone (console réglée sur ce moteur).')}
 function bye(m){splash(false);fxStop();if(S)run('logout',[S.tok],function(){},function(){});S=null;D=null;DOCS=null;A=null;store('skw',null);['app','nav','me'].forEach(function(i){$(i).classList.add('hide')});$('login').classList.remove('hide');closeOv();back();if(m)note('lm',m,1)}
 function splash(on){$('splash').classList.toggle('out',!on)}
 var LV=0;function visit(){var now=Date.now(),lvs=+load('skw_lvs')||0;LV=+load('skw_lv')||0;if(now-lvs>30*60000){LV=lvs||0;store('skw_lv',String(LV));}store('skw_lvs',String(now))}
@@ -617,7 +634,7 @@ function open3d(id){var g=(D.g3||[]).filter(function(x){return x.id==id})[0];if(
   closeOv();var d=document.createElement('div');d.id='g3w';d.style.cssText='position:fixed;inset:0;z-index:4000;background:#000';d.innerHTML='<iframe style="width:100%;height:100%;border:0" title="Gaine 3D"></iframe><button class="btn" style="position:absolute;right:10px;top:10px" onclick="document.getElementById(\'g3w\').remove()">✕ Fermer</button>';document.body.appendChild(d);d.querySelector('iframe').srcdoc=html}
 
 /* ================= 13.5 : mon avatar, badges et trophées ================= */
-function vMoi(){var av=D.avall||{},cur=(D.ui&&D.ui.av)||avId(S.n),h='<div class="card"><h2>🙂 Mon avatar</h2>'+(Object.keys(av).length?'<div class="avg">'+Object.keys(av).map(function(k){return '<button class="'+(k==cur?'on':'')+'" onclick="setAv(\''+k+'\')" aria-label="'+esc(k)+'"><img alt="" src="data:image/png;base64,'+av[k]+'"></button>'}).join('')+'</div><p class="mut sm">Le choix est appliqué à ton téléphone à sa prochaine synchronisation.</p>':'<p class="mut">Les avatars viennent de ton téléphone : ouvre l’appli puis réessaie.</p>')+'<div id="avm"></div></div>';
+function vMoi(){var av=D.avall||{},cur=(D.ui&&D.ui.av)||avId(S.n),h='<div class="card"><h2>🙂 Mon avatar</h2>'+(Object.keys(av).length?'<div class="avg">'+Object.keys(av).map(function(k){return '<button class="'+(k==cur?'on':'')+'" onclick="setAv(\''+k+'\')" aria-label="'+esc(k)+'"><img alt="" src="data:image/png;base64,'+av[k]+'"></button>'}).join('')+'</div><p class="mut sm">Le choix est appliqué à ton téléphone à sa prochaine synchronisation.</p>':'<p class="mut">Les avatars viennent de ton téléphone : ouvre l’appli puis réessaie.</p>')+'<div id="avm"></div></div>'+(ENG().length>1?'<div class="card"><h2>🏢 Agence</h2><p>Tu es connecté à <b>'+esc(engName(EU())||'—')+'</b>.</p>'+ENG().filter(function(e){return e.u!=EU()}).map(function(e){return '<button class="btn txt" onclick="goEng(\''+e.u+'\')">Passer à '+esc(e.n)+'</button>'}).join(' ')+'<p class="mut sm">Possible seulement si l’administrateur t’a ouvert l’accès dans cette agence.</p></div>':'');
   var pb=D.pbd||{},bi=D.bdi||{},me=Object.keys(pb).filter(function(n){return nz(n)==nz(S.n)})[0],mb=me?pb[me]:[];
   h+='<div class="card"><h2>🏅 Mes badges ('+mb.length+(D.bdn?' / '+D.bdn:'')+')</h2>'+(mb.length?'<div class="bdg">'+mb.filter(function(b){return bi[b]}).map(function(b){return '<div><img alt="" src="data:image/png;base64,'+bi[b][1]+'"><br>'+esc(bi[b][0])+'</div>'}).join('')+'</div>':'<p class="mut">Pas encore de badge.</p>')+'</div>';
   var tr=D.trp||[];if(tr.length)h+='<div class="card"><h2>🏆 Mes trophées (records)</h2>'+tr.map(function(t){return '<div class="li" style="cursor:default"><div class="x"><b>'+esc(t.n)+'</b><span class="mut sm">record : '+(Math.round(t.v*10)/10)+' '+esc(t.u)+(t.w?' · battu '+t.w+' fois':'')+'</span></div></div>'}).join('')+'</div>';
