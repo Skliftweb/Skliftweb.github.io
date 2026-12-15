@@ -183,7 +183,7 @@ var PSHORT=[['Cro-','chets'],['Relevé'],['VAI'],['Récep.','montage'],['Proto-'
 var FS=[0.88,1,1.12,1.25,1.4,1.6];
 var DEF={light:{primary:'#6750A4',onPrimary:'#FFFFFF',primaryContainer:'#EADDFF',onPrimaryContainer:'#21005D',secondaryContainer:'#E8DEF8',onSecondaryContainer:'#1D192B',tertiary:'#7D5260',background:'#FFFBFE',onBackground:'#1C1B1F',surface:'#FFFBFE',onSurface:'#1C1B1F',surfaceVariant:'#E7E0EC',onSurfaceVariant:'#49454F',outline:'#79747E',error:'#B3261E',errorContainer:'#F9DEDC',onErrorContainer:'#410E0B'},
  dark:{primary:'#D0BCFF',onPrimary:'#381E72',primaryContainer:'#4F378B',onPrimaryContainer:'#EADDFF',secondaryContainer:'#4A4458',onSecondaryContainer:'#E8DEF8',tertiary:'#EFB8C8',background:'#1C1B1F',onBackground:'#E6E1E5',surface:'#1C1B1F',onSurface:'#E6E1E5',surfaceVariant:'#49454F',onSurfaceVariant:'#CAC4D0',outline:'#938F99',error:'#F2B8B5',errorContainer:'#8C1D18',onErrorContainer:'#F9DEDC'}};
-var TABS=[['home','🏠','Accueil'],['map','🗺️','Carte'],['cri','⚠️','CRI'],['res','✅','Réserves'],['csg','✍️','Contre-signature','Signer'],['doc','📄','Documents'],['base','📂','Base'],['adm','🛡️','Admin']];
+var TABS=[['home','🏠','Accueil'],['map','🗺️','Carte'],['cri','⚠️','CRI'],['res','✅','Réserves'],['csg','✍️','Contre-signature','Signer'],['cro','🪝','Remise de crochets','Crochets'],['doc','📄','Documents','Docs'],['base','📂','Base'],['adm','🛡️','Admin']];
 var MF=(function(){try{return JSON.parse(localStorage.getItem('skw_map')||'')}catch(e){return null}})()||{hid:[],stop:false,hidePv:true};
 
 /* ================= outils ================= */
@@ -276,7 +276,7 @@ function start(){visit();$('login').classList.add('hide');$('app').classList.rem
 function refresh(){if(!D)splash(true);$('app').innerHTML='<div class="card out mut">Chargement…</div>';DOCS=null;run('getData',[S.tok],function(d){D=d;splash(false);if(d.ui){applyUi(d.ui);store('skw_ui',JSON.stringify(d.ui))}
   $('me').innerHTML=avImg(S.n,34);buildNav();show(V)},function(e){splash(false);$('app').innerHTML='<div class="msg err">'+esc(e)+'</div><button class="btn ton" onclick="refresh()">Réessayer</button>'})}
 function meMenu(){ov('<div class="row">'+avImg(S.n,56)+'<div><b>'+esc(S.n)+'</b><div class="mut">'+esc(ROLES[S.ro]||'')+'</div><div class="mut sm">Session jusqu’au '+new Date(S.exp).toLocaleDateString('fr-FR')+'</div></div></div><p class="mut sm">L’apparence (avatar, clair / sombre, thème, taille du texte) suit les réglages de ton téléphone.</p><div class="chips"><button class="chip" onclick="closeOv();tab(\'moi\')">🙂 Avatar, badges et trophées</button><button class="chip" onclick="closeOv();tab(\'aide\')">❓ Aide et quoi de neuf</button></div><p><button class="btn" onclick="bye()">Déconnexion</button></p>')}
-function buildNav(){$('nav').innerHTML=TABS.filter(function(t){return (t[0]!='adm'||(D.me&&D.me.adm))&&(t[0]!='csg'||(S.ro=='cdt'||S.ro=='resp'))&&(!(D&&D.wo)||['home','map','cri','res','csg'].indexOf(t[0])>=0)}).map(function(t){var n=t[0]=='csg'?myCsg().length:0;return '<button data-v="'+t[0]+'"'+(V==t[0]?' class="on"':'')+'><span class="ic">'+t[1]+(n?'<span class="nbdg">'+n+'</span>':'')+'</span><span'+(t[3]?' data-s="'+t[3]+'"':'')+'><span class="lg">'+t[2]+'</span></span></button>'}).join('');
+function buildNav(){$('nav').innerHTML=TABS.filter(function(t){return (t[0]!='adm'||(D.me&&D.me.adm))&&(t[0]!='csg'||(S.ro=='cdt'||S.ro=='resp'))&&(!(D&&D.wo)||['home','map','cri','res','csg','cro'].indexOf(t[0])>=0)}).map(function(t){var n=t[0]=='csg'?myCsg().length:0;return '<button data-v="'+t[0]+'"'+(V==t[0]?' class="on"':'')+'><span class="ic">'+t[1]+(n?'<span class="nbdg">'+n+'</span>':'')+'</span><span'+(t[3]?' data-s="'+t[3]+'"':'')+'><span class="lg">'+t[2]+'</span></span></button>'}).join('');
   [].forEach.call($('nav').children,function(b){b.onclick=function(){tab(b.dataset.v)}})}
 function tab(v){[].forEach.call($('nav').children,function(x){x.classList.toggle('on',x.dataset.v==v)});show(v);window.scrollTo(0,0)}
 
@@ -329,13 +329,13 @@ window.addEventListener('resize',function(){[].forEach.call(document.querySelect
 function freshness(){var old=Date.now()-D.t>3*3600e3;
   return '<div class="card '+(old?'warn':'out')+'" style="padding:8px 12px"><div class="row"><span class="sm">'+(D.own?'Données de ton téléphone':D.wo?'Données de ton agence (téléphone de '+esc(D.by)+')':'Données du téléphone de '+esc(D.by))+' · '+ago(D.t)+(old?' — ⚠ plus de 3 h':'')+'</span><span class="sp"></span>'+meChip()+'<button class="btn txt s" onclick="askUpd()">🔄 Demander une mise à jour</button><button class="btn txt s" onclick="refresh()">Actualiser</button></div><div id="um"></div></div>'}
 function askUpd(){note('um','Envoi…');run('askRefresh',[S.tok],function(r){note('um',r)},function(e){note('um',e,1)})}
-function show(v){if(D&&D.wo&&['home','map','cri','res'].concat(S&&(S.ro=='cdt'||S.ro=='resp')?['csg']:[]).indexOf(v)<0)v='home';V=v;if(!D)return;var a=$('app');var mn=document.querySelector('main');if(mn)mn.classList.toggle('narrow',['map','cri','res','base','home','team','doc'].indexOf(v)<0);a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade');if(v=='home')fxStart(D.ui);else fxStop();if(MAP){MAP.remove();MAP=null;MK=null}SEL=null;
+function show(v){if(D&&D.wo&&['home','map','cri','res','cro'].concat(S&&(S.ro=='cdt'||S.ro=='resp')?['csg']:[]).indexOf(v)<0)v='home';V=v;if(!D)return;var a=$('app');var mn=document.querySelector('main');if(mn)mn.classList.toggle('narrow',['map','cri','res','base','home','team','doc'].indexOf(v)<0);a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade');if(v=='home')fxStart(D.ui);else fxStop();if(MAP){MAP.remove();MAP=null;MK=null}SEL=null;
   if(v=='adm'){vAdm();return}
   if(D.empty){a.innerHTML=hero()+'<div class="card">Aucune donnée reçue pour l’instant. Les téléphones autorisés envoient leurs données toutes les 30 minutes.</div><button class="btn ton" onclick="askUpd()">🔄 Demander une mise à jour</button><div id="um"></div>';return}
   PK={};(D.map||[]).forEach(function(p){(p.keys||[]).concat([p.k]).forEach(function(k){if(k&&!PK[K(k)])PK[K(k)]=p})});
   var h=v=='home'?vHome():freshness();
-  if(v=='cri')h+=vCri();if(v=='res')h+=vRes();if(v=='doc')h+='<div id="dl"></div>';if(v=='base')h+=vBase();if(v=='map')h+=vMapHtml();if(v=='team')h+=vTeam();if(v=='csg')h+=vCsg();if(v=='cor')h+=vCor();if(v=='arc')h+=vArc();if(v=='quiz')h+=vQuiz();if(v=='aide')h+=vAide();if(v=='g3d')h+=vG3();if(v=='moi')h+=vMoi();
-  a.innerHTML=h;if(v=='map')vMap();if(v=='base')$('q').oninput=function(){F.bq=this.value;$('bl').innerHTML=bRows(this.value)};if(v=='cri')$('cq').oninput=function(){F.cq=this.value;$('crl').innerHTML=criRows()};if(v=='res')$('rq').oninput=function(){F.rq=this.value;$('rsl').innerHTML=resRows()};if(v=='doc')vDoc();if(v=='csg')initSig();fixProg()}
+  if(v=='cri')h+=vCri();if(v=='res')h+=vRes();if(v=='doc')h+='<div id="dl"></div>';if(v=='base')h+=vBase();if(v=='map')h+=vMapHtml();if(v=='team')h+=vTeam();if(v=='csg')h+=vCsg();if(v=='cor')h+=vCor();if(v=='arc')h+=vArc();if(v=='quiz')h+=vQuiz();if(v=='aide')h+=vAide();if(v=='g3d')h+=vG3();if(v=='moi')h+=vMoi();if(v=='cro')h+=vCro();
+  a.innerHTML=h;if(v=='map')vMap();if(v=='base')$('q').oninput=function(){F.bq=this.value;$('bl').innerHTML=bRows(this.value)};if(v=='cri')$('cq').oninput=function(){F.cq=this.value;$('crl').innerHTML=criRows()};if(v=='res')$('rq').oninput=function(){F.rq=this.value;$('rsl').innerHTML=resRows()};if(v=='doc')vDoc();if(v=='csg')initSig();if(v=='cro')croInit();fixProg()}
 
 /* ---- accueil (HomeDash de l'appli) ---- */
 function conn(){var a=D&&D.t?Date.now()-D.t:1e12,c=a<3600e3?'#2E7D32':a<6*3600e3?'#EF6C00':'#C62828',t=a<3600e3?'Données à jour':a<6*3600e3?'Données de plus d’une heure':'Données de plus de 6 heures';return '<span class="badge" title="'+t+'" style="background:'+c+'">'+(a<3600e3?'✓':'!')+'</span>'}
@@ -777,6 +777,93 @@ function admCancel(id){run('admCancel',[S.tok,id],function(){vAdm()})}
 /* ================= démarrage ================= */
 (function(){var s=load('skw');if(s)try{S=JSON.parse(s);if(S.exp>Date.now()){splash(true);start();return}}catch(e){}S=null;store('skw',null)})();
 $('code').addEventListener('keydown',function(e){if(e.key=='Enter')check()});$('mail').addEventListener('keydown',function(e){if(e.key=='Enter')ask()});
+
+/* ---------- 15.8 : remise de crochets (même trame et même fonctionnement que l'appli) ----------
+   Le PDF est fabriqué par le moteur (la trame n'est jamais envoyée au navigateur). Signatures : masque 1 bit (aucune image en clair stockée ici). */
+var CROP=null,CROPH=[],CROSIG={};
+function croNewDoc(){CROP={da:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),lieu:'',ch:'',xf:'',ov:'',bkey:'',ad:'',vil:'',cd:'',xs:[],rn:(D.me&&D.me.n)||S.n||'',re:'Orona',bn:'',be:'',cmail:'',nb:'',et:'',obs:'',gps:'',useSaved:!!(D.wo&&D.sigOk),keep:true};CROPH=[];CROSIG={}}
+function croRow(k){k=K(k);if(!k)return null;return (D.base||[]).filter(function(r){return K(r.ov)==k||K(r.xf)==k})[0]||null}
+function croCds(s){return String(s||'').split(/[;,\/]/).map(function(x){return x.trim()}).filter(Boolean)}
+function vCro(){if(!CROP)croNewDoc();var c=CROP,wo=!!D.wo;
+  function fld(id,lab,v,extra){return '<label class="lab">'+lab+'</label><input id="'+id+'" value="'+esc(v||'')+'"'+(extra||'')+'>'}
+  var sigR=wo&&D.sigOk&&c.useSaved?'<div style="background:#fff;border-radius:10px;padding:8px;display:inline-block"><img id="crsimg" alt="Ma signature" style="max-width:300px;max-height:110px;display:block" src="data:image/png;base64,'+D.sigImg+'"></div><p class="row"><button class="btn txt s" onclick="croSave();CROP.useSaved=false;show(\'cro\')">Signer autrement pour cette remise</button></p>':
+    '<div class="sigw" data-i="cr"><canvas></canvas></div><p class="row"><button class="btn txt s" onclick="sigClear(\'cr\')">Effacer</button>'+(wo?'<label class="sm" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="crkeep" style="width:auto;flex:none;margin:0"'+(c.keep?' checked':'')+'> Enregistrer comme ma signature</label>':'')+(wo&&D.sigOk?'<button class="btn txt s" onclick="croSave();CROP.useSaved=true;show(\'cro\')">Reprendre ma signature enregistrée</button>':'')+'</p>'+
+      (wo?'':'<p class="mut sm">Tu as l’appli : ta signature n’est pas gardée sur le serveur, tu signes à chaque remise.</p>');
+  return '<div class="card out mut sm">Attestation de remise en main propre des crochets : la même trame que dans l’appli. Le PDF part par mail au conducteur, à toi et au bénéficiaire (s’il donne son mail) ; la remise compte dans l’avancement du chantier.</div>'+
+  '<div class="card"><h2>1 · Date et lieu</h2><label class="lab">Chercher dans la base chantiers</label><input id="crq" list="crl" placeholder="OV, XF, nom du chantier…" value="'+esc(c.ov||c.xf||'')+'"><datalist id="crl">'+baseOpts()+'</datalist><div id="crb" class="mut sm" style="margin:4px 0 8px"></div>'+
+    '<p class="row"><button class="btn txt s" onclick="croGps()">📍 Enregistrer ma position GPS</button><span id="crgp" class="mut sm">'+(c.gps?'✅ position enregistrée':'')+'</span></p>'+
+    '<div class="grid2"><div><label class="lab">Date</label><input id="crda" type="date" value="'+esc(c.da)+'"></div><div>'+fld('crlieu','Lieu (chantier, ville…)',c.lieu)+'</div></div>'+
+    fld('crxf','Appareil concerné (XF, facultatif)',c.xf)+'<div id="crxs" style="margin-top:6px"></div><p><button class="btn ton s" onclick="croMulti()">＋ Plusieurs appareils sur cette remise</button></p></div>'+
+  '<div class="card"><h2>2 · Remettant (je soussigné(e))</h2><div class="grid2"><div>'+fld('crrn','Nom et prénom du remettant',c.rn)+'</div><div>'+fld('crre','Entreprise du remettant',c.re)+'</div></div></div>'+
+  '<div class="card"><h2>3 · Bénéficiaire</h2><div class="grid2"><div>'+fld('crbn','Nom et prénom du bénéficiaire',c.bn)+'</div><div>'+fld('crbe','Entreprise du bénéficiaire',c.be)+'</div></div>'+fld('crcm','Adresse mail du bénéficiaire (reçoit le PDF en copie, facultatif)',c.cmail,' type="email" inputmode="email"')+'</div>'+
+  '<div class="card"><h2>4 · Éléments remis</h2>'+fld('crnb','Nombre de crochets remis',c.nb,' inputmode="numeric"')+'<label class="lab" style="display:block;margin-top:8px">État des crochets lors de la remise</label><div class="chips" id="cret">'+['Bon état','État moyen','Mauvais état'].map(function(t){return '<button class="chip'+(c.et==t?' on':'')+'" data-v="'+t+'">'+t+'</button>'}).join('')+'</div>'+
+    fld('crobs','Autres observations (facultatif)',c.obs)+'<label class="lab" style="display:block;margin-top:8px">Photos des crochets remis (8 au plus)</label><input type="file" id="crph" accept="image/*" multiple><div class="th" id="crpv"></div></div>'+
+  '<div class="card"><h2>5 · Signatures</h2><p class="mut sm">La mention « Remis en main propre » / « Reçu en main propre » est ajoutée automatiquement à côté de chaque signature, avec le nom et l’entreprise.</p>'+
+    '<label class="lab">Signature du remettant — <span id="crrnl">'+esc(c.rn)+'</span></label>'+sigR+
+    '<label class="lab" style="display:block;margin-top:10px">Signature du bénéficiaire — <span id="crbnl">'+esc([c.bn,c.be].filter(Boolean).join(', '))+'</span></label><div class="sigw" data-i="cb"><canvas></canvas></div><p class="row"><button class="btn txt s" onclick="sigClear(\'cb\')">Effacer</button></p></div>'+
+  '<div class="card"><p class="row"><button class="btn" onclick="croCheck()">📤 Vérifier et envoyer</button><span class="sp"></span><button class="btn txt s" onclick="if(confirm(\'Effacer cette remise et recommencer ?\')){croNewDoc();show(\'cro\')}">Recommencer</button></p><div id="crm"></div></div>'}
+function croInit(){initSig();var c=CROP,q=$('crq');
+  function upd(){var b=croRow(q.value);$('crb').textContent=b?[b.np,b.ad,[b.cp,b.vil].filter(Boolean).join(' '),b.cd?'conducteur : '+b.cd:''].filter(Boolean).join(' · '):(q.value?'Hors base : saisis le lieu et l’appareil à la main.':'');return b}
+  q.oninput=function(){var b=upd();if(b){croSave();c.ch=b.np||'';c.xf=b.xf||'';c.ov=b.ov||'';c.bkey=b.ov||b.xf||'';c.ad=b.ad||'';c.vil=[b.cp,b.vil].filter(Boolean).join(' ');c.cd=b.cd||'';
+    if(!$('crlieu').value.trim()){c.lieu=[b.np,b.vil].filter(Boolean).join(' — ');$('crlieu').value=c.lieu}$('crxf').value=c.xf;croXs()}};upd();
+  [].forEach.call($('cret').children,function(b){b.onclick=function(){[].forEach.call($('cret').children,function(x){x.classList.toggle('on',x===b)});c.et=b.dataset.v}});
+  ['crrn','crbn','crbe'].forEach(function(id){$(id).addEventListener('input',function(){$('crrnl').textContent=$('crrn').value;$('crbnl').textContent=[$('crbn').value,$('crbe').value].filter(function(x){return x.trim()}).join(', ')})});
+  $('crph').onchange=function(){[].slice.call(this.files,0,8-CROPH.length).forEach(function(f){shrink(f,1280,.72,function(b){CROPH.push(b);croPv()})});this.value=''};
+  croPv();croXs()}
+function croPv(){$('crpv').innerHTML=CROPH.map(function(b,i){return '<span style="position:relative;display:inline-block"><img src="data:image/jpeg;base64,'+b+'"><button class="btn txt s" style="position:absolute;top:0;right:0;padding:0 6px" onclick="CROPH.splice('+i+',1);croPv()">✕</button></span>'}).join('')}
+function croXs(){var c=CROP;$('crxs').innerHTML=c.xs.length?'<div class="lab">Autres appareils de la même opération ('+c.xs.length+')</div>'+c.xs.map(function(x,i){return '<div class="row sm">🛗 '+esc([x[1]?'XF '+x[1]:'',x[2]?'OV '+x[2]:''].filter(Boolean).join(' · ')||x[0])+'<span class="sp"></span><button class="btn txt s" onclick="CROP.xs.splice('+i+',1);croXs()">✕</button></div>'}).join(''):''}
+function croSave(){var c=CROP;if(!c||!$('crda'))return;c.da=$('crda').value;c.lieu=$('crlieu').value.trim();c.xf=$('crxf').value.trim();c.rn=$('crrn').value.trim();c.re=$('crre').value.trim();c.bn=$('crbn').value.trim();c.be=$('crbe').value.trim();c.cmail=$('crcm').value.trim();c.nb=$('crnb').value.trim();c.obs=$('crobs').value.trim();if($('crkeep'))c.keep=$('crkeep').checked;
+  var r=croRow(c.xf);if(r&&K(r.xf)!=K(CROP.ov)&&!c.ch){c.ch=r.np||'';c.ov=r.ov||'';c.bkey=r.ov||r.xf||'';c.ad=r.ad||'';c.vil=[r.cp,r.vil].filter(Boolean).join(' ');c.cd=r.cd||''}}
+function croGps(){if(!navigator.geolocation){toast('Position indisponible sur cet appareil',1);return}$('crgp').textContent='Recherche…';navigator.geolocation.getCurrentPosition(function(p){CROP.gps=p.coords.latitude.toFixed(6)+','+p.coords.longitude.toFixed(6);$('crgp').textContent='✅ position enregistrée'},function(){$('crgp').textContent='Position refusée ou indisponible'},{enableHighAccuracy:true,timeout:15000})}
+/* plusieurs appareils : mêmes suggestions que l'appli (même adresse, même chantier, XF qui se suivent ±10), ou recherche */
+function croMulti(){croSave();var c=CROP,main=croRow(c.xf)||croRow(c.ov),sel=c.xs.map(function(x){return x.slice()});
+  function num(x){var m=/(\d+)\s*$/.exec(String(x||''));return m?+m[1]:null}function pre(x){return String(x||'').trim().toUpperCase().replace(/\d+\s*$/,'')}
+  function sug(q){var rows=(D.base||[]).filter(function(r){return meOk(r.cd)});if(q){var n=K(q),w=q.toLowerCase();return rows.filter(function(r){return K(r.xf).indexOf(n)>=0||K(r.ov).indexOf(n)>=0||String(r.np||'').toLowerCase().indexOf(w)>=0||String(r.ad||'').toLowerCase().indexOf(w)>=0}).slice(0,25)}
+    if(!main)return [];var a=K(main.ad),np=K(main.np),nx=num(main.xf),px=pre(main.xf);
+    return rows.filter(function(r){if(r===main)return false;return (a&&K(r.ad)==a)||(np&&K(r.np)==np)||(nx!=null&&pre(r.xf)==px&&num(r.xf)!=null&&Math.abs(num(r.xf)-nx)<=10)}).slice(0,30)}
+  function has(r){return sel.some(function(x){return (r.xf&&x[1]==r.xf)||(r.ov&&x[2]==r.ov)})}
+  function list(q){var l=sug(q);$('cmxl').innerHTML=l.length?l.map(function(r,i){return '<label class="sm" style="display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer"><input type="checkbox" data-i="'+i+'" style="width:auto;flex:none;margin:0"'+(has(r)?' checked':'')+'><span style="flex:1">'+esc([r.xf?'XF '+r.xf:'',r.ov?'OV '+r.ov:'',r.np,r.ad].filter(Boolean).join(' · '))+'</span></label>'}).join(''):'<p class="mut sm">'+(q?'Aucun appareil trouvé.':(main?'Pas d’autre appareil à la même adresse : cherche-le ci-dessus.':'Choisis d’abord l’appareil principal, ou cherche ci-dessus.'))+'</p>';
+    [].forEach.call(document.querySelectorAll('#cmxl input'),function(cb){cb.onchange=function(){var r=l[+cb.dataset.i],t=[r.ov||r.xf||'',r.xf||'',r.ov||''];sel=sel.filter(function(x){return !((r.xf&&x[1]==r.xf)||(r.ov&&x[2]==r.ov))});if(cb.checked)sel.push(t);$('cmxn').textContent=sel.length}})}
+  ov('<h2>＋ Plusieurs appareils sur cette remise</h2><p class="mut sm">Suggestions : même adresse, même chantier ou XF qui se suivent. Tu peux aussi chercher un appareil.</p><input id="cmxq" placeholder="Chercher (XF, OV, chantier, adresse)…"><div id="cmxl" style="max-height:50vh;overflow:auto;margin-top:8px"></div><p class="row"><button class="btn" id="cmxok">Valider (<span id="cmxn">'+sel.length+'</span>)</button></p>');
+  $('cmxq').oninput=function(){list(this.value.trim())};list('');
+  $('cmxok').onclick=function(){c.xs=sel;closeOv();croXs()}}
+/* signature → masque 1 bit (encre = 1), recadré sur le tracé : rien d'autre ne quitte le navigateur */
+function croMask(src,isPng){var W0=src.width||src.naturalWidth,H0=src.height||src.naturalHeight,t=document.createElement('canvas');t.width=W0;t.height=H0;var x=t.getContext('2d');x.drawImage(src,0,0);
+  var d=x.getImageData(0,0,W0,H0).data,x0=W0,y0=H0,x1=-1,y1=-1,ink=function(i){return isPng?(d[i+3]>40&&(d[i]+d[i+1]+d[i+2])/3<170):d[i+3]>60};
+  for(var y=0;y<H0;y++)for(var xx=0;xx<W0;xx++)if(ink((y*W0+xx)*4)){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;var m=Math.round(Math.max(x1-x0,y1-y0)*.04)+2;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W0-1,x1+m);y1=Math.min(H0-1,y1+m);
+  var bw=x1-x0+1,bh=y1-y0+1,k=Math.min(600/bw,240/bh,2),W=Math.max(20,Math.round(bw*k)),H=Math.max(10,Math.round(bh*k)),o=document.createElement('canvas');o.width=W;o.height=H;var ox=o.getContext('2d');
+  ox.imageSmoothingEnabled=true;ox.drawImage(t,x0,y0,bw,bh,0,0,W,H);var od=ox.getImageData(0,0,W,H).data,rb=Math.ceil(W/8),out=new Uint8Array(rb*H);
+  for(y=0;y<H;y++)for(xx=0;xx<W;xx++){var i=(y*W+xx)*4;if(isPng?(od[i+3]>40&&(od[i]+od[i+1]+od[i+2])/3<170):od[i+3]>60)out[y*rb+(xx>>3)]|=(128>>(xx&7))}
+  var s='';for(i=0;i<out.length;i+=8192)s+=String.fromCharCode.apply(null,out.subarray(i,i+8192));return {w:W,h:H,b:btoa(s)}}
+function croSigs(cb){var c=CROP,wr=document.querySelector('.sigw[data-i="cr"]'),wb=document.querySelector('.sigw[data-i="cb"]'),r=null,b=null,png='';
+  if(wb&&+wb.dataset.n>=8)b=croMask(wb.querySelector('canvas'),false);
+  if(wr){if(+wr.dataset.n>=8){r=croMask(wr.querySelector('canvas'),false);if(D.wo&&c.keep)png=sigPng(wr)}cb(r,b,png);return}
+  var im=new Image();im.onload=function(){cb(croMask(im,true),b,'')};im.onerror=function(){cb(null,b,'')};im.src='data:image/png;base64,'+D.sigImg}
+function croCheck(){croSave();var c=CROP,miss=[];
+  if(!c.da)miss.push('la date');if(!c.lieu)miss.push('le lieu');if(!c.rn)miss.push('le nom du remettant');if(!c.bn)miss.push('le nom du bénéficiaire');if(!c.be)miss.push('l’entreprise du bénéficiaire');if(!c.nb)miss.push('le nombre de crochets');if(!c.et)miss.push('l’état des crochets');
+  if(c.cmail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.cmail))miss.push('une adresse mail du bénéficiaire valide');
+  croSigs(function(r,b,png){if(!r)miss.push('la signature du remettant');if(!b)miss.push('la signature du bénéficiaire');
+    if(miss.length){note('crm','À compléter : '+miss.join(', ')+'.',1);return}
+    /* fenêtre de validation : conducteur de la base par défaut, modifiable */
+    var main=croRow(c.xf)||croRow(c.ov),cds=croCds((main&&main.cd)||c.cd),all=[];(D.base||[]).forEach(function(x){croCds(x.cd).forEach(function(n){if(all.indexOf(n)<0)all.push(n)})});all.sort();
+    var pick=cds.slice(),ext=[];
+    function draw(st){$('crdl').innerHTML=pick.length?pick.map(function(n,i){var s=(st||{})[n];return '<div class="row sm" style="padding:3px 0">👷 '+esc(n)+' <span class="mut">'+(s==null?'':(s?'· adresse connue ✅':'· adresse inconnue ⚠ (ne recevra rien)'))+'</span><span class="sp"></span><button class="btn txt s" data-i="'+i+'">✕</button></div>'}).join(''):'<p class="mut sm">Aucun conducteur choisi.</p>';
+      [].forEach.call(document.querySelectorAll('#crdl button'),function(x){x.onclick=function(){pick.splice(+x.dataset.i,1);chk()}})}
+    function chk(){draw();run('croDest',[S.tok,pick],function(o){var st={};o.n.forEach(function(x){st[x.n]=x.ok});draw(st);$('crme').textContent=o.me||'ton adresse de connexion'},function(e){note('crdm',/fonction inconnue/.test(e)?'Le moteur de ton agence n’est pas encore à jour (15.8) : préviens l’administrateur.':e,1)})}
+    ov('<h2>📤 Envoyer la remise de crochets</h2><div class="lab">Conducteur(s) destinataire(s)</div><div id="crdl"></div><div class="row" style="margin-top:6px"><select id="crds" style="flex:1"><option value="">＋ Ajouter un conducteur…</option>'+all.map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</select></div>'+
+      '<label class="lab" style="display:block;margin-top:8px">Autre adresse (facultatif)</label><input id="crdx" type="email" inputmode="email" placeholder="prenom.nom@…">'+
+      '<p class="sm" style="margin-top:10px">Copie à toi : <b id="crme">…</b>'+(c.cmail?'<br>Copie au bénéficiaire : <b>'+esc(c.cmail)+'</b>':'')+'</p>'+
+      '<p class="mut sm">'+esc([c.lieu,frd(c.da),c.nb+' crochet(s) · '+c.et,c.bn+' — '+c.be].join(' · '))+'</p><p class="row"><button class="btn" id="crgo">✅ Valider et envoyer</button></p><div id="crdm"></div>');
+    $('crds').onchange=function(){var v=this.value;if(v&&pick.indexOf(v)<0)pick.push(v);this.value='';chk()};chk();
+    $('crgo').onclick=function(){var x=$('crdx').value.trim();if(x&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)){note('crdm','Autre adresse invalide.',1);return}
+      var go=this;go.disabled=true;note('crdm','Fabrication du PDF et envoi… (quelques secondes)');
+      var d={da:c.da,lieu:c.lieu,rn:c.rn,re:c.re,bn:c.bn,be:c.be,cmail:c.cmail,nb:c.nb,et:c.et,obs:c.obs,ch:c.ch,xf:c.xf,ov:c.ov,bkey:c.bkey,ad:c.ad,vil:c.vil,gps:c.gps,
+        xs:c.xs.map(function(t){return t.join('|')}).join(';'),sig:{r:r,b:b},ph:CROPH,cdt:pick,cdtx:x?[x]:[]};
+      function send(){run('croNew',[S.tok,d],function(o){closeOv();var n=o.nocd&&o.nocd.length?' (sans adresse connue : '+o.nocd.join(', ')+')':'';croNewDoc();show('cro');
+        note('crm','✅ Remise envoyée à '+o.to+' destinataire(s)'+n+'. Elle arrive dans les applis à leur prochaine synchronisation (activité, avancement du chantier).');toast('Remise de crochets envoyée')},function(e){go.disabled=false;note('crdm',/fonction inconnue/.test(e)?'Le moteur de ton agence n’est pas encore à jour (15.8) : préviens l’administrateur.':e,1)})}
+      if(png)run('sigSet',[S.tok,png],function(){D.sigOk=true;D.sigImg=png;send()},function(){send()});else send()}})}
+
 </script>
 </body>
 </html>
