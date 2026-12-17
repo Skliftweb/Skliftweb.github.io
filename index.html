@@ -150,7 +150,7 @@ h2{font-size:1.1rem;margin:0 0 8px}h3{font-size:1rem;margin:14px 0 6px}
     <p class="mut" style="text-align:center;margin-top:0">Version web — hors poste d’entreprise</p>
     <div class="card out">
       <div id="s1"><p class="mut" style="margin-top:0">Réservé aux personnes autorisées par l’administrateur. La connexion se valide sur ton téléphone (appli SK Lift).</p><input id="mail" type="text" placeholder="Mail pro ou identifiant" autocomplete="username" autocapitalize="off" spellcheck="false"><p><button class="btn" onclick="ask()">Se connecter</button></p></div>
-      <div id="s3" class="hide" style="text-align:center"><p class="mut" style="margin-top:0">Sur ton téléphone : appli SK Lift › Paramètres › 🌐 SK Lift Web › <b>« Valider une connexion »</b>. Vérifie que le code est le même, puis valide.</p><div id="pcode" style="font-size:2.4rem;font-weight:700;letter-spacing:.3em;margin:10px 0"></div><p class="mut sm" id="pwait">En attente de la validation… (5 minutes)</p><div class="card out sm" style="text-align:left;margin:10px 0">Tu n’as pas l’appli SK Lift ? Reviens en arrière et saisis <b>l’identifiant</b> que t’a donné l’administrateur (pas ton adresse mail) : tu recevras alors un code par mail.</div><button class="btn txt" onclick="stopPhone();back()">Retour</button></div>
+      <div id="s3" class="hide" style="text-align:center"><p class="mut" style="margin-top:0">Sur ton téléphone : appli SK Lift › Paramètres › 🌐 SK Lift Web › <b>« Valider une connexion »</b>. Vérifie que le code est le même, puis valide.</p><div id="pcode" style="font-size:2.4rem;font-weight:700;letter-spacing:.3em;margin:10px 0"></div><p id="pfp" class="mut sm"></p><p class="mut sm" id="pwait">En attente de la validation… (5 minutes)</p><div class="card out sm" style="text-align:left;margin:10px 0">Tu n’as pas l’appli SK Lift ? Reviens en arrière et saisis <b>l’identifiant</b> que t’a donné l’administrateur (pas ton adresse mail) : tu recevras alors un code par mail.</div><button class="btn txt" onclick="stopPhone();back()">Retour</button></div>
       <div id="s2" class="hide"><input id="code" inputmode="numeric" maxlength="6" placeholder="Code à 6 chiffres" autocomplete="one-time-code"><p class="row"><button class="btn" onclick="check()">Se connecter</button><button class="btn txt" onclick="back()">Changer d’adresse</button></p></div>
       <div id="lm"></div>
     </div>
@@ -264,7 +264,7 @@ function ask(){var m=$('mail').value.trim();if(!m)return;note('lm','Demande…')
     if(lk){note('lm','Ton téléphone n’est pas encore lié : appli SK Lift › Paramètres › 🌐 SK Lift Web › « Lier ce téléphone », puis attends la validation de l’administrateur.',1);return}
     if(!ph.length){var e0=er.length?er[0].err:'Erreur du serveur.';if(/fonction inconnue/.test(e0)){LE=er[0].u;askMail(m)}else note('lm',e0,1);return}
     var code=ph.length==1?ph[0].r.code:want,wait=ph.map(function(x){return x.u}),lastErr='';
-    $('s1').classList.add('hide');$('s3').classList.remove('hide');$('pcode').textContent=String(code).replace(/(\d{3})(\d{3})/,'$1 $2');var t0=Date.now(),busy=0;
+    $('s1').classList.add('hide');$('s3').classList.remove('hide');$('pcode').textContent=String(code).replace(/(\d{3})(\d{3})/,'$1 $2');if($('pfp')){$('pfp').textContent='';if(BK&&BK.pub)fpB(BK.pub).then(function(f){$('pfp').textContent='Empreinte de ce navigateur : '+f+' — elle doit être identique sur ton téléphone.'})}var t0=Date.now(),busy=0;
     PT=setInterval(function(){if(busy)return;if(Date.now()-t0>300000){stopPhone();$('pwait').textContent='Délai dépassé : recommence.';return}
       wait.slice().forEach(function(u){busy++;
         runAt(u,'loginCheck',[m,code],function(x){busy--;if(x&&x.tok&&PT){stopPhone();x.eu=u;var sk=x.sk;delete x.sk;e2eRecv(sk);S=x;store('skw',JSON.stringify(x));store('skw_pref',null);$('s3').classList.add('hide');$('s1').classList.remove('hide');start()}},
@@ -277,7 +277,7 @@ function bye(m){splash(false);fxStop();if(S)run('logout',[S.tok],function(){},fu
 function splash(on){$('splash').classList.toggle('out',!on)}
 var LV=0;function visit(){var now=Date.now(),lvs=+load('skw_lvs')||0;LV=+load('skw_lv')||0;if(now-lvs>30*60000){LV=lvs||0;store('skw_lv',String(LV));}store('skw_lvs',String(now))}
 function start(){visit();$('login').classList.add('hide');$('app').classList.remove('hide');$('nav').classList.remove('hide');$('me').classList.remove('hide');refresh()}
-function refresh(){if(!D)splash(true);$('app').innerHTML='<div class="card out mut">Chargement…</div>';DOCS=null;run('getData',[S.tok],function(d){D=d;splash(false);if(d.ui){applyUi(d.ui);store('skw_ui',JSON.stringify(d.ui))}
+function refresh(){if(!D)splash(true);$('app').innerHTML='<div class="card out mut">Chargement…</div>';DOCS=null;getD(function(d){D=d;splash(false);if(d.ui){applyUi(d.ui);store('skw_ui',JSON.stringify(d.ui))}
   $('me').innerHTML=avImg(S.n,34);buildNav();show(V)},function(e){splash(false);$('app').innerHTML='<div class="msg err">'+esc(e)+'</div><button class="btn ton" onclick="refresh()">Réessayer</button>'})}
 function meMenu(){ov('<div class="row">'+avImg(S.n,56)+'<div><b>'+esc(S.n)+'</b><div class="mut">'+esc(ROLES[S.ro]||S.pl||'')+'</div><div class="mut sm">Session jusqu’au '+new Date(S.exp).toLocaleDateString('fr-FR')+'</div></div></div><p class="mut sm">L’apparence (avatar, clair / sombre, thème, taille du texte) suit les réglages de ton téléphone.</p><div class="chips"><button class="chip" onclick="closeOv();tab(\'moi\')">🙂 Avatar, badges et trophées</button><button class="chip" onclick="closeOv();tab(\'aide\')">❓ Aide et quoi de neuf</button></div><p><button class="btn" onclick="bye()">Déconnexion</button></p>')}
 function buildNav(){$('nav').innerHTML=TABS.filter(function(t){return (t[0]!='adm'||(D.me&&D.me.adm))&&(t[0]!='csg'||(S.ro=='cdt'||S.ro=='resp'))&&(!(D&&D.wo)||['home','map','cri','res','csg','cro','base'].indexOf(t[0])>=0)}).map(function(t){var n=t[0]=='csg'?myCsg().length:0;return '<button data-v="'+t[0]+'"'+(V==t[0]?' class="on"':'')+'><span class="ic">'+t[1]+(n?'<span class="nbdg">'+n+'</span>':'')+'</span><span'+(t[3]?' data-s="'+t[3]+'"':'')+'><span class="lg">'+t[2]+'</span></span></button>'}).join('');
@@ -726,7 +726,7 @@ function admShow(){var c=A.c,h='<div class="card out"><div class="row"><h2 style
     var td=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),bx={};(c.mbx||[]).forEach(function(o){(o.b||[]).forEach(function(x){var k=x.a;bx[k]=bx[k]||{n:0,u:[],ko:[]};if(o.d==td)bx[k].n+=(x.c||0);bx[k].u.push(o.by);if(x.ko)bx[k].ko.push(o.by)})});
     h+='<div class="card"><h2>Boîtes mail</h2>'+Object.keys(bx).sort().map(function(k){var x=bx[k],pc=Math.min(100,x.n/5);return '<div style="margin:8px 0"><div class="row"><b class="sm" style="flex:1">'+esc(k)+'</b><span class="sm">'+x.n+' / 500 aujourd’hui · '+x.u.length+' utilisateur(s)</span></div><div style="height:6px;border-radius:3px;background:var(--surface);margin-top:4px"><div style="height:6px;border-radius:3px;width:'+pc+'%;background:'+(pc>80?'var(--error)':'var(--primary)')+'"></div></div>'+(x.ko.length?'<div class="sm" style="color:var(--error)">🔑 Mot de passe refusé : '+esc(x.ko.join(', '))+'</div>':'')+'</div>'}).join('')+'</div>';
     if(c.ags&&c.ags.length)h+='<div class="card"><h2>Agences</h2>'+c.ags.map(function(a){return '<div style="margin:4px 0">🏢 '+esc(a.n)+(a.adm?' <span class="mut sm">· administrateur : '+esc(a.adm)+'</span>':'')+'</div>'}).join('')+'</div>';
-    h+=admStats(c)+admIns(c)+'<div class="card"><h2>📥 Importer la base chantiers</h2><p class="mut sm" style="margin-top:0">Fichier Excel (.xlsx) de l’agence : il est lu ici, puis ton téléphone le valide et le diffuse. Seules les lignes de cette agence sont remplacées.</p><div class="row"><select id="iag">'+(c.ags||[]).map(function(a){return '<option>'+esc(a.n)+'</option>'}).join('')+'</select><input type="file" id="ifi" accept=".xlsx,.xls,.csv"></div><div id="ipv"></div></div>';
+    h+=admE2E()+admStats(c)+admIns(c)+'<div class="card"><h2>📥 Importer la base chantiers</h2><p class="mut sm" style="margin-top:0">Fichier Excel (.xlsx) de l’agence : il est lu ici, puis ton téléphone le valide et le diffuse. Seules les lignes de cette agence sont remplacées.</p><div class="row"><select id="iag">'+(c.ags||[]).map(function(a){return '<option>'+esc(a.n)+'</option>'}).join('')+'</select><input type="file" id="ifi" accept=".xlsx,.xls,.csv"></div><div id="ipv"></div></div>';
     h+='<div class="card"><h2>Historique des commandes</h2>'+(c.log.length?c.log.slice(0,40).map(function(l){return '<details style="margin:4px 0"><summary class="sm" style="cursor:pointer">'+fd(l.t)+' <span class="mut">'+esc(l.via||'')+'</span> — '+esc(String(l.b).split('\n').filter(function(x){return !/^pour/i.test(x)})[0]||'')+'</summary><pre>'+esc(l.b)+'</pre></details>'}).join(''):'<p class="mut sm">Vide.</p>')+'</div>'}
   h+='<div class="card"><h2>Sessions web ('+A.s.length+')</h2>'+A.s.map(function(s){return '<div class="li" style="cursor:default">'+avImg(s.n,28)+'<div class="x"><span>'+esc(s.n)+'</span><span class="mut sm">depuis '+fd(s.t)+' · expire '+fd(s.exp)+'</span></div></div>'}).join('')+'<p class="mut sm">Pour couper une session : téléphone › Administration › 🌐 SK Lift Web.</p></div>';
   $('app').innerHTML=h;AK='cmd';admForm();if($('ifi'))$('ifi').onchange=impFile;[].forEach.call(document.querySelectorAll('[data-sa]'),function(b){b.onclick=function(){SAG=b.dataset.sa;admShow()}})}
@@ -888,7 +888,68 @@ function e2eRecv(sk){if(!sk||!BK||!sk.t)return Promise.resolve(null);var out={};
     .then(function(){if(!sk.m)return;return unseal(sk.m).then(function(m){return kidOf(m).then(function(id){if(id!==sk.mid)throw new Error('clé d’encadrement altérée');out.mid=id;out.mk=u8b64(m)})})})
     .then(function(){try{sessionStorage.setItem('skw_k',JSON.stringify(out))}catch(e){}return out}).catch(function(e){try{console.log('E2E',e)}catch(x){}return null})}
 function e2eKeys(){try{return JSON.parse(sessionStorage.getItem('skw_k')||'null')}catch(e){return null}}
-function e2eCard(){var k=e2eKeys();return '<div class="card"><h2>🔐 Chiffrement de bout en bout</h2>'+(k&&k.tk?'<p>✅ Clés reçues dans ce navigateur : équipe <b>'+esc(k.tid)+'</b>'+(k.mk?' · encadrement <b>'+esc(k.mid)+'</b>':'')+'.</p><p class="mut sm">Scellées par ton téléphone pour ce navigateur seulement : le moteur ne peut pas les lire. Elles s’effacent à la fermeture de l’onglet.</p>':'<p class="mut">Pas de clé dans ce navigateur pour l’instant (elles arrivent quand la connexion est validée sur ton téléphone, appli à jour).</p>')+'</div>'}
+function e2eCard(){var k=e2eKeys();return '<div class="card"><h2>🔐 Chiffrement de bout en bout</h2>'+(k&&k.tk?(E2E?'<p>🔐 <b>Données ouvertes dans ce navigateur</b> : le moteur ne fait que transmettre.</p>':'<p class="mut sm">Données lues par le moteur pour l’instant (moteur pas encore en 16.2).</p>')+'<p>✅ Clés reçues dans ce navigateur : équipe <b>'+esc(k.tid)+'</b>'+(k.mk?' · encadrement <b>'+esc(k.mid)+'</b>':'')+'.</p><p class="mut sm">Scellées par ton téléphone pour ce navigateur seulement : le moteur ne peut pas les lire. Elles s’effacent à la fermeture de l’onglet.</p>':'<p class="mut">Pas de clé dans ce navigateur pour l’instant (elles arrivent quand la connexion est validée sur ton téléphone, appli à jour).</p>')+'</div>'}
+
+
+/* ---------- 16.2 : données ouvertes dans ce navigateur ----------
+   Avec les clés reçues du téléphone, le moteur ne fait que transmettre l'instantané chiffré : le navigateur l'ouvre et le met en forme
+   (même tri que le moteur). Sans clé, ou au moindre souci, on repasse par le moteur comme avant. */
+var E2E=false;
+function te8(s){return new TextEncoder().encode(s)}
+function cat8(){var n=0,i,a=arguments;for(i=0;i<a.length;i++)n+=a[i].length;var o=new Uint8Array(n),p=0;for(i=0;i<a.length;i++){o.set(a[i],p);p+=a[i].length}return o}
+function hmac8(k,d){return crypto.subtle.importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']).then(function(x){return crypto.subtle.sign('HMAC',x,d)}).then(function(b){return new Uint8Array(b)})}
+function chacha8(key,nonce,data){function w(b,i){return (b[i]|(b[i+1]<<8)|(b[i+2]<<16)|(b[i+3]<<24))>>>0}
+  var k=[],n=[w(nonce,0),w(nonce,4),w(nonce,8)],out=new Uint8Array(data.length),st=new Uint32Array(16),x=new Uint32Array(16),ctr=1,off=0,i;
+  for(i=0;i<8;i++)k[i]=w(key,i*4);function R(v,c){return ((v<<c)|(v>>>(32-c)))>>>0}
+  function qr(a,b,c,d){x[a]=x[a]+x[b];x[d]=R(x[d]^x[a],16);x[c]=x[c]+x[d];x[b]=R(x[b]^x[c],12);x[a]=x[a]+x[b];x[d]=R(x[d]^x[a],8);x[c]=x[c]+x[d];x[b]=R(x[b]^x[c],7)}
+  while(off<data.length){st[0]=0x61707865;st[1]=0x3320646e;st[2]=0x79622d32;st[3]=0x6b206574;for(i=0;i<8;i++)st[4+i]=k[i];st[12]=ctr;st[13]=n[0];st[14]=n[1];st[15]=n[2];x.set(st);
+    for(var r=0;r<10;r++){qr(0,4,8,12);qr(1,5,9,13);qr(2,6,10,14);qr(3,7,11,15);qr(0,5,10,15);qr(1,6,11,12);qr(2,7,8,13);qr(3,4,9,14)}
+    for(i=0;i<16;i++){var v=(x[i]+st[i])>>>0,lim=Math.min(4,data.length-off-i*4);for(var j=0;j<lim;j++){var p=off+i*4+j;out[p]=data[p]^((v>>>(8*j))&255)}}off+=64;ctr++}
+  return out}
+/** « SKE1 kid données » (ou JSON en clair, chiffrement pas encore activé) → objet */
+function skeOpenB(s,keys){s=String(s||'').trim();if(s.charAt(0)=='{')return Promise.resolve(JSON.parse(s));
+  var p=s.split(' ');if(p.length<3||p[0]!=='SKE1')return Promise.reject(new Error('format inconnu'));
+  var kb=p[1]===keys.tid?keys.tk:(keys.mk&&p[1]===keys.mid?keys.mk:null);if(!kb)return Promise.reject(new Error('clé '+p[1]+' absente de ce navigateur'));
+  var k=b64u8(kb),raw=b64u8(p[2]);if(raw.length<44)return Promise.reject(new Error('message trop court'));
+  var nonce=raw.subarray(0,12),ct=raw.subarray(12,raw.length-32),tag=raw.subarray(raw.length-32);
+  return hmac8(k,te8('sk-mac')).then(function(mk){return hmac8(mk,cat8(te8('SKE1|'+p[1]+'|'),nonce,ct))}).then(function(t2){var d=0;for(var i=0;i<32;i++)d|=tag[i]^t2[i];if(d)throw new Error('message altéré');return hmac8(k,te8('sk-enc'))})
+    .then(function(ek){var gz=chacha8(ek,nonce,ct);return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}).then(function(t){return JSON.parse(t)})}
+function nrm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+function nameInB(list,n){var k=function(x){return nrm(x).split(/[^a-z0-9]+/).filter(function(w){return w}).sort().join(' ')},me=k(n);return !!me&&String(list||'').split(';').some(function(x){return k(x)===me})}
+/** même tri que getData du moteur (16.2) */
+function e2eShape(o,r,uo){var u=r.me,pend=r.pend||[],lev={},cri={},newCri=[],signed={};
+  pend.filter(function(p){return p.t>o.t}).forEach(function(p){
+    if(p.kind==='lev')(p.l||[]).forEach(function(t){lev[p.doc+'|'+nrm(t)]=p});
+    if(p.kind==='cri'&&p.type)newCri.push(p);else if(p.kind==='cri')(cri[p.id]=cri[p.id]||[]).push(p.h[0]);
+    if(p.kind==='qui')signed[p.doc]=1});
+  (o.res||[]).forEach(function(x){x.l=(x.l||[]).filter(function(y){return !lev[x.id+'|'+nrm(y.t)]})});
+  o.res=(o.res||[]).filter(function(x){return x.l.length});
+  (o.cri||[]).forEach(function(c){if(cri[c.id])c.h=(c.h||[]).concat(cri[c.id])});
+  newCri.forEach(function(c){if(!(o.cri||[]).some(function(x){return x.id===c.id}))(o.cri=o.cri||[]).unshift(c)});
+  o.csg=(o.csg||[]).filter(function(q){return !signed[q.doc]});
+  if(r.own)o.own=true;
+  if(!r.own){o.ui=null;o.pre='';if(uo){o.ui=uo.ui;o.pre=uo.pre;if(uo.av)for(var a in uo.av)(o.av=o.av||{})[a]=uo.av[a]}}
+  pend.filter(function(p){return p.to&&nrm(p.to)===nrm(u.n)&&p.t>o.t}).forEach(function(p){
+    if(p.kind==='webav'&&o.ui)o.ui.av=p.av;
+    if(p.kind==='webqz'&&o.qz&&o.qz.d===p.d&&o.qz.pick<0){o.qz.pick=p.pick;o.qz.n++;if(p.pick===o.qz.r)o.qz.ok++}});
+  if(u.wo===true){o.csg=[];o.wo=true;o.ui=o.own?o.ui:null;o.sigOk=!!r.sigOk;o.sigImg=r.sigImg||'';
+    if(['cdt','resp'].indexOf(u.ro)>=0){
+      o.csgWo=(o.csgT||[]).filter(function(q){return !signed[q.doc]&&(nameInB(q.cdt,u.n)||String(q.cdtm||'').trim().toLowerCase()===u.mail)})
+        .map(function(q){var to=(q.to||[]).slice();if(u.mail&&to.map(function(x){return String(x).toLowerCase()}).indexOf(u.mail)<0)to.push(u.mail);q.to=to;return q});
+      var dn={};(o.qwo||[]).forEach(function(x){if(nrm(x.cby)===nrm(u.n))dn[x.lid]=x});
+      pend.forEach(function(p){if(p.kind==='qui'&&p.wo&&nrm(p.cby)===nrm(u.n)&&!dn[p.lid])dn[p.lid]={lid:p.lid,doc:p.doc,ch:p.ch,cby:p.cby,t:p.t}});
+      o.csgDone=Object.keys(dn).map(function(k){return dn[k]}).sort(function(a,b){return b.t-a.t}).slice(0,30)}}
+  delete o.csgT;delete o.qwo;delete o.cdm;o.me=u;o.box=undefined;o.docs=r.docs;return o}
+function e2eBuild(r,k){if(r.empty)return Promise.resolve({me:r.me,empty:true});
+  return Promise.all([skeOpenB(r.raw,k),r.uiRaw?skeOpenB(r.uiRaw,k).catch(function(){return null}):Promise.resolve(null)]).then(function(a){return e2eShape(a[0],r,a[1])})}
+function getD(ok,err){var k=e2eKeys();
+  if(!k||!k.tk||!window.crypto||!crypto.subtle||typeof DecompressionStream=='undefined'||typeof TextEncoder=='undefined'){E2E=false;return run('getData',[S.tok],ok,err)}
+  function back(x){try{console.log('E2E → moteur',x)}catch(e){}E2E=false;run('getData',[S.tok],ok,err)}
+  run('getRaw',[S.tok],function(r){e2eBuild(r,k).then(function(d){E2E=true;ok(d)},back)},back)}
+function fpB(pub){return crypto.subtle.digest('SHA-256',b64u8(pub)).then(function(h){return Array.from(new Uint8Array(h).slice(0,2)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('').toUpperCase()})}
+function admE2E(){var l=(A&&A.ep)||[];if(!l.length)return '';var eng=l.filter(function(e){return e.e>e.k}),me=l.filter(function(e){return e.k>=e.e});
+  return '<div class="card'+(eng.length?' warn':'')+'"><h2>🔐 Lecture des données du site (7 derniers jours)</h2><p class="mut sm" style="margin-top:0">« Dans le navigateur » : données ouvertes avec les clés reçues du téléphone. « Par le moteur » : ancien chemin (appli pas à jour, accès web seul, ou navigateur sans clé). La dernière étape ne pourra se faire que quand plus personne ne passe par le moteur.</p>'+
+    '<p><b>Par le moteur : '+eng.length+'</b>'+(eng.length?' — '+eng.map(function(e){return esc(e.n)+(e.wo?' (web seul)':'')+' · '+ago(e.e)}).join(', '):'')+'</p><p class="sm">Dans le navigateur : '+me.length+(me.length?' — '+me.map(function(e){return esc(e.n)}).join(', '):'')+'</p></div>'}
 
 </script>
 </body>
