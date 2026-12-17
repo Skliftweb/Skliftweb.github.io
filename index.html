@@ -183,7 +183,9 @@ var PSHORT=[['Cro-','chets'],['Relevé'],['VAI'],['Récep.','montage'],['Proto-'
 var FS=[0.88,1,1.12,1.25,1.4,1.6];
 var DEF={light:{primary:'#6750A4',onPrimary:'#FFFFFF',primaryContainer:'#EADDFF',onPrimaryContainer:'#21005D',secondaryContainer:'#E8DEF8',onSecondaryContainer:'#1D192B',tertiary:'#7D5260',background:'#FFFBFE',onBackground:'#1C1B1F',surface:'#FFFBFE',onSurface:'#1C1B1F',surfaceVariant:'#E7E0EC',onSurfaceVariant:'#49454F',outline:'#79747E',error:'#B3261E',errorContainer:'#F9DEDC',onErrorContainer:'#410E0B'},
  dark:{primary:'#D0BCFF',onPrimary:'#381E72',primaryContainer:'#4F378B',onPrimaryContainer:'#EADDFF',secondaryContainer:'#4A4458',onSecondaryContainer:'#E8DEF8',tertiary:'#EFB8C8',background:'#1C1B1F',onBackground:'#E6E1E5',surface:'#1C1B1F',onSurface:'#E6E1E5',surfaceVariant:'#49454F',onSurfaceVariant:'#CAC4D0',outline:'#938F99',error:'#F2B8B5',errorContainer:'#8C1D18',onErrorContainer:'#F9DEDC'}};
-var TABS=[['home','🏠','Accueil'],['map','🗺️','Carte'],['cri','⚠️','CRI'],['res','✅','Réserves'],['csg','✍️','Contre-signature','Signer'],['cro','🪝','Remise de crochets','Crochets'],['doc','📄','Documents','Docs'],['base','📂','Base'],['adm','🛡️','Admin']];
+/* icône de crochet dessinée (l'emoji 🪝 manque sur Windows 10 et d'anciens téléphones) */
+var HOOK='<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-.15em" aria-hidden="true"><circle cx="13.5" cy="4.3" r="2.8" fill="none" stroke="#7d848e" stroke-width="2.6"/><path d="M13.5 7.2v7.6a5 5 0 0 1-10 0v-2.6" fill="none" stroke="#e39b00" stroke-width="3.8" stroke-linecap="round"/><path d="M3.5 11.6l-2 2.8" stroke="#e39b00" stroke-width="3.2" stroke-linecap="round"/></svg>';
+var TABS=[['home','🏠','Accueil'],['map','🗺️','Carte'],['cri','⚠️','CRI'],['res','✅','Réserves'],['csg','✍️','Contre-signature','Signer'],['cro',HOOK,'Remise de crochets','Crochets'],['doc','📄','Documents','Docs'],['base','📂','Base'],['adm','🛡️','Admin']];
 var MF=(function(){try{return JSON.parse(localStorage.getItem('skw_map')||'')}catch(e){return null}})()||{hid:[],stop:false,hidePv:true};
 
 /* ================= outils ================= */
@@ -361,7 +363,7 @@ function vHome(){var cr=(D.cri||[]).filter(myCri),op=cr.filter(function(o){retur
   if(D.g3&&D.g3.length)t.push(['🧊','Gaines 3D',D.g3.length+' relevé(s) en 3D',false,"tab('g3d')"]);
   t.push(['🏆','Équipe','Défi, battle, titres, bravos',false,"tab('team')"]);
   if(D.me&&D.me.adm)t.push(['🛡️','Administration','Alertes, statistiques, import',false,"tab('adm')"]);
-  t.push(['🪝','Crochets','Remise : remplir, signer, envoyer',false,"tab('cro')"]);
+  t.push([HOOK,'Crochets','Remise : remplir, signer, envoyer',false,"tab('cro')"]);
   /* web seul : seulement les tuiles des onglets accessibles (les autres ne faisaient rien) */
   if(D.wo){var okT=['home','map','cri','res','cro','base'].concat(S&&(S.ro=='cdt'||S.ro=='resp')?['csg']:[]);t=t.filter(function(x){var m=/tab\('(\w+)'\)/.exec(x[4]);return !m||okT.indexOf(m[1])>=0})}
   h+='<div class="tiles">'+t.map(function(x){return '<button class="tile'+(x[3]?' warn':'')+'" onclick="'+x[4]+'"><span class="t">'+x[0]+' '+x[1]+'</span><span class="mut sm">'+esc(x[2])+'</span></button>'}).join('')+'</div>';
