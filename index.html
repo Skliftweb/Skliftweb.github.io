@@ -218,9 +218,11 @@ function km(a,b,c,d){var r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;r
 function mine(s){return S&&nz(s).indexOf(nz(S.n))>=0}
 /* « Mes chantiers » : tous les mots de mon nom figurent dans le conducteur (quel que soit l'ordre) */
 function isMe(s){if(!S)return false;var t=nz(s).split(/[^a-z0-9]+/),me=nz(S.n).split(/[^a-z0-9]+/).filter(Boolean);return me.length>0&&me.every(function(w){return t.indexOf(w)>=0})||me.length>1&&t.indexOf(me[me.length-1])>=0&&t.some(function(x){return x&&x.charAt(0)==me[0].charAt(0)&&x.length<=2})}
-function meOk(s){return !F.me||isMe(s)}
+var MEROWS=null;/* filtre « mon secteur » : ignoré pour qui n'est conducteur d'aucune ligne de la base (web seul, préparateur…) */
+function meHas(){var b=(D&&D.base)||[];if(!MEROWS||MEROWS.b!==b)MEROWS={b:b,v:b.some(function(r){return isMe(r.cd)})};return MEROWS.v}
+function meOk(s){return !F.me||!meHas()||isMe(s)}
 function myCri(o){return !F.me||isMe(o.cdt)||isMe(o.by)}
-function meChip(){return '<button class="chip'+(F.me?' on':'')+'" onclick="F.me=!F.me;store(\'skw_me\',F.me?\'1\':\'0\');V==\'map\'?reMap():show(V)">'+(F.me?'👤 Mes chantiers':'👥 Tous les chantiers')+'</button>'}
+function meChip(){if(!meHas())return '';return '<button class="chip'+(F.me?' on':'')+'" onclick="F.me=!F.me;store(\'skw_me\',F.me?\'1\':\'0\');V==\'map\'?reMap():show(V)">'+(F.me?'👤 Mes chantiers':'👥 Tous les chantiers')+'</button>'}
 function saveMF(){store('skw_map',JSON.stringify({hid:MF.hid,stop:MF.stop,hidePv:MF.hidePv}))}
 
 /* ================= apparence (celle de l'appli de la personne) ================= */
