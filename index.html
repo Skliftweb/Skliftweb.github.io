@@ -257,7 +257,7 @@ function ask(){var m=$('mail').value.trim();if(!m)return;note('lm','Demande…')
   /* 14.8 : tous les moteurs reçoivent le MÊME code ; seul celui qui connaît la personne le fait valider sur son téléphone */
   var pref=load('skw_pref'),L=ENG().filter(function(e){return !pref||e.u==pref});if(!L.length)L=ENG();
   var want=('000000'+Math.floor(Math.random()*1e6)).slice(-6),res=[],left=L.length;
-  L.forEach(function(e){runAt(e.u,'loginStart',[m,want],function(r){res.push({u:e.u,r:r});if(!--left)done()},function(x){res.push({u:e.u,err:x});if(!--left)done()})});
+  bkInit().then(function(bp){L.forEach(function(e){runAt(e.u,'loginStart',[m,want,bp],function(r){res.push({u:e.u,r:r});if(!--left)done()},function(x){res.push({u:e.u,err:x});if(!--left)done()})})});
   function done(){$('lm').innerHTML='';
     var ml=res.filter(function(x){return x.r&&x.r.mode=='mail'})[0],lk=res.filter(function(x){return x.r&&x.r.mode=='link'})[0],ph=res.filter(function(x){return x.r&&x.r.mode=='phone'}),er=res.filter(function(x){return x.err});
     if(ml){LE=ml.u;note('lm','Un code vient d’être envoyé à ton adresse mail (valable 10 minutes).');$('s1').classList.add('hide');$('s2').classList.remove('hide');$('code').focus();return}
@@ -267,7 +267,7 @@ function ask(){var m=$('mail').value.trim();if(!m)return;note('lm','Demande…')
     $('s1').classList.add('hide');$('s3').classList.remove('hide');$('pcode').textContent=String(code).replace(/(\d{3})(\d{3})/,'$1 $2');var t0=Date.now(),busy=0;
     PT=setInterval(function(){if(busy)return;if(Date.now()-t0>300000){stopPhone();$('pwait').textContent='Délai dépassé : recommence.';return}
       wait.slice().forEach(function(u){busy++;
-        runAt(u,'loginCheck',[m,code],function(x){busy--;if(x&&x.tok&&PT){stopPhone();x.eu=u;S=x;store('skw',JSON.stringify(x));store('skw_pref',null);$('s3').classList.add('hide');$('s1').classList.remove('hide');start()}},
+        runAt(u,'loginCheck',[m,code],function(x){busy--;if(x&&x.tok&&PT){stopPhone();x.eu=u;var sk=x.sk;delete x.sk;e2eRecv(sk);S=x;store('skw',JSON.stringify(x));store('skw_pref',null);$('s3').classList.add('hide');$('s1').classList.remove('hide');start()}},
           function(e){busy--;lastErr=e;wait=wait.filter(function(v){return v!=u});if(!wait.length&&PT){stopPhone();$('s3').classList.add('hide');$('s1').classList.remove('hide');note('lm',lastErr,1)}})})},3000)}}
 function back(){$('s2').classList.add('hide');$('s3').classList.add('hide');$('s1').classList.remove('hide');$('lm').innerHTML=''}
 function check(){var u=LE||EU();runAt(u,'verifyCode',[$('mail').value.trim(),$('code').value.trim()],function(r){r.eu=u;S=r;store('skw',JSON.stringify(r));store('skw_pref',null);start()},function(e){note('lm',e,1)})}
@@ -667,7 +667,7 @@ function open3d(id){var g=(D.g3||[]).filter(function(x){return x.id==id})[0];if(
   closeOv();var d=document.createElement('div');d.id='g3w';d.style.cssText='position:fixed;inset:0;z-index:4000;background:#000';d.innerHTML='<iframe style="width:100%;height:100%;border:0" title="Gaine 3D"></iframe><button class="btn" style="position:absolute;right:10px;top:10px" onclick="document.getElementById(\'g3w\').remove()">✕ Fermer</button>';document.body.appendChild(d);d.querySelector('iframe').srcdoc=html}
 
 /* ================= 13.5 : mon avatar, badges et trophées ================= */
-function vMoi(){var av=D.avall||{},cur=(D.ui&&D.ui.av)||avId(S.n),h='<div class="card"><h2>🙂 Mon avatar</h2>'+(Object.keys(av).length?'<div class="avg">'+Object.keys(av).map(function(k){return '<button class="'+(k==cur?'on':'')+'" onclick="setAv(\''+k+'\')" aria-label="'+esc(k)+'"><img alt="" src="data:image/png;base64,'+av[k]+'"></button>'}).join('')+'</div><p class="mut sm">Le choix est appliqué à ton téléphone à sa prochaine synchronisation.</p>':'<p class="mut">Les avatars viennent de ton téléphone : ouvre l’appli puis réessaie.</p>')+'<div id="avm"></div></div>'+(ENG().length>1?'<div class="card"><h2>🏢 Agence</h2><p>Tu es connecté à <b>'+esc(engName(EU())||'—')+'</b>.</p>'+ENG().filter(function(e){return e.u!=EU()}).map(function(e){return '<button class="btn txt" onclick="goEng(\''+e.u+'\')">Passer à '+esc(e.n)+'</button>'}).join(' ')+'<p class="mut sm">Possible seulement si l’administrateur t’a ouvert l’accès dans cette agence.</p></div>':'');
+function vMoi(){var av=D.avall||{},cur=(D.ui&&D.ui.av)||avId(S.n),h=e2eCard()+'<div class="card"><h2>🙂 Mon avatar</h2>'+(Object.keys(av).length?'<div class="avg">'+Object.keys(av).map(function(k){return '<button class="'+(k==cur?'on':'')+'" onclick="setAv(\''+k+'\')" aria-label="'+esc(k)+'"><img alt="" src="data:image/png;base64,'+av[k]+'"></button>'}).join('')+'</div><p class="mut sm">Le choix est appliqué à ton téléphone à sa prochaine synchronisation.</p>':'<p class="mut">Les avatars viennent de ton téléphone : ouvre l’appli puis réessaie.</p>')+'<div id="avm"></div></div>'+(ENG().length>1?'<div class="card"><h2>🏢 Agence</h2><p>Tu es connecté à <b>'+esc(engName(EU())||'—')+'</b>.</p>'+ENG().filter(function(e){return e.u!=EU()}).map(function(e){return '<button class="btn txt" onclick="goEng(\''+e.u+'\')">Passer à '+esc(e.n)+'</button>'}).join(' ')+'<p class="mut sm">Possible seulement si l’administrateur t’a ouvert l’accès dans cette agence.</p></div>':'');
   var pb=D.pbd||{},bi=D.bdi||{},me=Object.keys(pb).filter(function(n){return nz(n)==nz(S.n)})[0],mb=me?pb[me]:[];
   h+='<div class="card"><h2>🏅 Mes badges ('+mb.length+(D.bdn?' / '+D.bdn:'')+')</h2>'+(mb.length?'<div class="bdg">'+mb.filter(function(b){return bi[b]}).map(function(b){return '<div><img alt="" src="data:image/png;base64,'+bi[b][1]+'"><br>'+esc(bi[b][0])+'</div>'}).join('')+'</div>':'<p class="mut">Pas encore de badge.</p>')+'</div>';
   var tr=D.trp||[];if(tr.length)h+='<div class="card"><h2>🏆 Mes trophées (records)</h2>'+tr.map(function(t){return '<div class="li" style="cursor:default"><div class="x"><b>'+esc(t.n)+'</b><span class="mut sm">record : '+(Math.round(t.v*10)/10)+' '+esc(t.u)+(t.w?' · battu '+t.w+' fois':'')+'</span></div></div>'}).join('')+'</div>';
@@ -870,6 +870,25 @@ function croCheck(){croSave();var c=CROP,miss=[];
       function send(){run('croNew',[S.tok,d],function(o){closeOv();var n=o.nocd&&o.nocd.length?' (sans adresse connue : '+o.nocd.join(', ')+')':'';croNewDoc();show('cro');
         note('crm','✅ Remise envoyée à '+o.to+' destinataire(s)'+n+'. Elle arrive dans les applis à leur prochaine synchronisation (activité, avancement du chantier).');toast('Remise de crochets envoyée')},function(e){go.disabled=false;note('crdm',/fonction inconnue/.test(e)?'Le moteur de ton agence n’est pas encore à jour (15.8) : préviens l’administrateur.':e,1)})}
       if(png)run('sigSet',[S.tok,png],function(){D.sigOk=true;D.sigImg=png;send()},function(){send()});else send()}})}
+
+
+/* ---------- 16.1 : chiffrement de bout en bout, 1re étape ----------
+   Le navigateur crée une paire de clés (la clé privée ne sort jamais de lui). Le téléphone qui valide la connexion lui renvoie
+   les clés d'équipe et d'encadrement scellées pour cette clé publique : le moteur les transmet sans pouvoir les ouvrir. */
+var BK=null,BKP=null;
+function u8b64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function b64u8(b){var s=atob(String(b||'').replace(/\s/g,'')),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function bkInit(){if(BKP)return BKP;BKP=(window.crypto&&crypto.subtle?crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']).then(function(kp){return crypto.subtle.exportKey('spki',kp.publicKey).then(function(b){BK={kp:kp,pub:u8b64(new Uint8Array(b))};return BK.pub})}):Promise.resolve('')).catch(function(){return ''});return BKP}
+function unseal(js){var o=JSON.parse(js);return crypto.subtle.importKey('spki',b64u8(o.e),{name:'ECDH',namedCurve:'P-256'},false,[]).then(function(e){return crypto.subtle.deriveBits({name:'ECDH',public:e},BK.kp.privateKey,256)})
+  .then(function(bits){return crypto.subtle.digest('SHA-256',bits)}).then(function(k){return crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt'])})
+  .then(function(a){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(o.iv)},a,b64u8(o.ct))}).then(function(p){return new Uint8Array(p)})}
+function kidOf(u){return crypto.subtle.digest('SHA-256',u).then(function(h){return Array.from(new Uint8Array(h).slice(0,4)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})}
+function e2eRecv(sk){if(!sk||!BK||!sk.t)return Promise.resolve(null);var out={};
+  return unseal(sk.t).then(function(t){return kidOf(t).then(function(id){if(id!==sk.tid)throw new Error('clé d’équipe altérée');out.tid=id;out.tk=u8b64(t)})})
+    .then(function(){if(!sk.m)return;return unseal(sk.m).then(function(m){return kidOf(m).then(function(id){if(id!==sk.mid)throw new Error('clé d’encadrement altérée');out.mid=id;out.mk=u8b64(m)})})})
+    .then(function(){try{sessionStorage.setItem('skw_k',JSON.stringify(out))}catch(e){}return out}).catch(function(e){try{console.log('E2E',e)}catch(x){}return null})}
+function e2eKeys(){try{return JSON.parse(sessionStorage.getItem('skw_k')||'null')}catch(e){return null}}
+function e2eCard(){var k=e2eKeys();return '<div class="card"><h2>🔐 Chiffrement de bout en bout</h2>'+(k&&k.tk?'<p>✅ Clés reçues dans ce navigateur : équipe <b>'+esc(k.tid)+'</b>'+(k.mk?' · encadrement <b>'+esc(k.mid)+'</b>':'')+'.</p><p class="mut sm">Scellées par ton téléphone pour ce navigateur seulement : le moteur ne peut pas les lire. Elles s’effacent à la fermeture de l’onglet.</p>':'<p class="mut">Pas de clé dans ce navigateur pour l’instant (elles arrivent quand la connexion est validée sur ton téléphone, appli à jour).</p>')+'</div>'}
 
 </script>
 </body>
