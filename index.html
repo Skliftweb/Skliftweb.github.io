@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- 16.5x : politique de sécurité — scripts du site seulement (+ cdnjs pour la 3D et l’import Excel), échanges limités au moteur Google -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://router.project-osrm.org; frame-src 'self' blob: data:; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="theme-color" content="#6750A4">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SK Lift</title>
@@ -14,8 +16,8 @@
 <script src="config.js?v=148"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="lf/leaflet.css?v=1.9.4">
+<script src="lf/leaflet.js?v=1.9.4"></script>
 <style>
 /* SK Lift Web 13.2 — reprend l'accueil, les tuiles, la carte et les couleurs de l'appli Android (Material 3) */
 :root{--primary:#6750A4;--onPrimary:#fff;--primaryContainer:#EADDFF;--onPrimaryContainer:#21005D;--secondaryContainer:#E8DEF8;--onSecondaryContainer:#1D192B;--tertiary:#7D5260;
