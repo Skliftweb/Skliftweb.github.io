@@ -267,7 +267,7 @@ function ask(){var m=$('mail').value.trim();if(!m)return;note('lm','Demande…')
     $('s1').classList.add('hide');$('s3').classList.remove('hide');$('pcode').textContent=String(code).replace(/(\d{3})(\d{3})/,'$1 $2');if($('pfp')){$('pfp').textContent='';if(BK&&BK.pub)fpB(BK.pub).then(function(f){$('pfp').textContent='Empreinte de ce navigateur : '+f+' — elle doit être identique sur ton téléphone.'})}var t0=Date.now(),busy=0;
     PT=setInterval(function(){if(busy)return;if(Date.now()-t0>300000){stopPhone();$('pwait').textContent='Délai dépassé : recommence.';return}
       wait.slice().forEach(function(u){busy++;
-        runAt(u,'loginCheck',[m,code],function(x){busy--;if(x&&x.tok&&PT){stopPhone();x.eu=u;var sk=x.sk;delete x.sk;e2eRecv(sk);S=x;store('skw',JSON.stringify(x));store('skw_pref',null);$('s3').classList.add('hide');$('s1').classList.remove('hide');start()}},
+        runAt(u,'loginCheck',[m,code],function(x){busy--;if(x&&x.tok&&PT){stopPhone();x.eu=u;var sk=x.sk;delete x.sk;S=x;store('skw',JSON.stringify(x));store('skw_pref',null);e2eRecv(sk).then(function(){$('s3').classList.add('hide');$('s1').classList.remove('hide');start()})}},
           function(e){busy--;lastErr=e;wait=wait.filter(function(v){return v!=u});if(!wait.length&&PT){stopPhone();$('s3').classList.add('hide');$('s1').classList.remove('hide');note('lm',lastErr,1)}})})},3000)}}
 function back(){$('s2').classList.add('hide');$('s3').classList.add('hide');$('s1').classList.remove('hide');$('lm').innerHTML=''}
 function check(){var u=LE||EU();runAt(u,'verifyCode',[$('mail').value.trim(),$('code').value.trim()],function(r){r.eu=u;S=r;store('skw',JSON.stringify(r));store('skw_pref',null);start()},function(e){note('lm',e,1)})}
