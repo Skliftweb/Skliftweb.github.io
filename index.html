@@ -273,7 +273,7 @@ function back(){$('s2').classList.add('hide');$('s3').classList.add('hide');$('s
 function check(){var u=LE||EU();runAt(u,'verifyCode',[$('mail').value.trim(),$('code').value.trim()],function(r){r.eu=u;S=r;store('skw',JSON.stringify(r));store('skw_pref',null);start()},function(e){note('lm',e,1)})}
 /* 14.8 : changer d'agence (personne inscrite sur plusieurs moteurs) */
 function goEng(u){store('skw_pref',u);bye('Connecte-toi à l’agence « '+engName(u)+'» : la validation se fait sur ton téléphone (console réglée sur ce moteur).')}
-function bye(m){splash(false);fxStop();if(S)run('logout',[S.tok],function(){},function(){});S=null;D=null;DOCS=null;A=null;store('skw',null);['app','nav','me'].forEach(function(i){$(i).classList.add('hide')});$('login').classList.remove('hide');closeOv();back();if(m)note('lm',m,1)}
+function bye(m){splash(false);fxStop();if(S)run('logout',[S.tok],function(){},function(){});S=null;D=null;DOCS=null;A=null;store('skw',null);e2eForget();['app','nav','me'].forEach(function(i){$(i).classList.add('hide')});$('login').classList.remove('hide');closeOv();back();if(m)note('lm',m,1)}
 function splash(on){$('splash').classList.toggle('out',!on)}
 var LV=0;function visit(){var now=Date.now(),lvs=+load('skw_lvs')||0;LV=+load('skw_lv')||0;if(now-lvs>30*60000){LV=lvs||0;store('skw_lv',String(LV));}store('skw_lvs',String(now))}
 function start(){visit();$('login').classList.add('hide');$('app').classList.remove('hide');$('nav').classList.remove('hide');$('me').classList.remove('hide');refresh()}
@@ -886,9 +886,22 @@ function kidOf(u){return crypto.subtle.digest('SHA-256',u).then(function(h){retu
 function e2eRecv(sk){if(!sk||!BK||!sk.t)return Promise.resolve(null);var out={};
   return unseal(sk.t).then(function(t){return kidOf(t).then(function(id){if(id!==sk.tid)throw new Error('clé d’équipe altérée');out.tid=id;out.tk=u8b64(t)})})
     .then(function(){if(!sk.m)return;return unseal(sk.m).then(function(m){return kidOf(m).then(function(id){if(id!==sk.mid)throw new Error('clé d’encadrement altérée');out.mid=id;out.mk=u8b64(m)})})})
-    .then(function(){try{sessionStorage.setItem('skw_k',JSON.stringify(out))}catch(e){}return out}).catch(function(e){try{console.log('E2E',e)}catch(x){}return null})}
+    .then(function(){try{sessionStorage.setItem('skw_k',JSON.stringify(out))}catch(e){}e2eSave(out);return out}).catch(function(e){try{console.log('E2E',e)}catch(x){}return null})}
 function e2eKeys(){try{return JSON.parse(sessionStorage.getItem('skw_k')||'null')}catch(e){return null}}
-function e2eCard(){var k=e2eKeys();return '<div class="card"><h2>🔐 Chiffrement de bout en bout</h2>'+(k&&k.tk?(E2E?'<p>🔐 <b>Données ouvertes dans ce navigateur</b> : le moteur ne fait que transmettre.</p>':'<p class="mut sm">Données lues par le moteur pour l’instant (moteur pas encore en 16.2).</p>')+'<p>✅ Clés reçues dans ce navigateur : équipe <b>'+esc(k.tid)+'</b>'+(k.mk?' · encadrement <b>'+esc(k.mid)+'</b>':'')+'.</p><p class="mut sm">Scellées par ton téléphone pour ce navigateur seulement : le moteur ne peut pas les lire. Elles s’effacent à la fermeture de l’onglet.</p>':'<p class="mut">Pas de clé dans ce navigateur pour l’instant (elles arrivent quand la connexion est validée sur ton téléphone, appli à jour).</p>')+'</div>'}
+/* 16.42 : les clés restent dans ce navigateur après fermeture de l'onglet — chiffrées par une clé AES non exportable gardée dans
+   IndexedDB (elle ne peut pas être copiée hors du navigateur). Effacées à la déconnexion. */
+var E2E_ERR='';
+function idbK(create){return new Promise(function(ok,ko){try{var r=indexedDB.open('skw',1);r.onupgradeneeded=function(){r.result.createObjectStore('k')};
+  r.onerror=function(){ko(r.error)};r.onsuccess=function(){var db=r.result,g=db.transaction('k','readonly').objectStore('k').get('w');
+    g.onsuccess=function(){if(g.result||!create)return ok(g.result||null);crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']).then(function(key){
+      var t=db.transaction('k','readwrite');t.objectStore('k').put(key,'w');t.oncomplete=function(){ok(key)};t.onerror=function(){ko(t.error)}},ko)};g.onerror=function(){ko(g.error)}}}catch(e){ko(e)}})}
+function e2eSave(o){return idbK(true).then(function(key){var iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,te8(JSON.stringify(o))).then(function(ct){store('skw_k2',u8b64(iv)+'.'+u8b64(new Uint8Array(ct)))})}).catch(function(){})}
+function e2eLoad(){var k=e2eKeys();if(k&&k.tk)return Promise.resolve(k);var w=load('skw_k2');if(!w||!window.indexedDB)return Promise.resolve(null);
+  return idbK(false).then(function(key){if(!key)return null;var p=w.split('.');return crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(p[0])},key,b64u8(p[1])).then(function(b){
+    var o=JSON.parse(new TextDecoder().decode(b));try{sessionStorage.setItem('skw_k',JSON.stringify(o))}catch(e){}return o})}).catch(function(){return null})}
+function e2eForget(){try{sessionStorage.removeItem('skw_k')}catch(e){}store('skw_k2',null);try{indexedDB.deleteDatabase('skw')}catch(e){}}
+function e2eCard(){var k=e2eKeys();return '<div class="card"><h2>🔐 Chiffrement de bout en bout</h2>'+(k&&k.tk?(E2E?'<p>🔐 <b>Données ouvertes dans ce navigateur</b> : le moteur ne fait que transmettre.</p>':'<p class="mut sm">Données lues par le moteur pour l’instant'+(E2E_ERR?' — raison : '+esc(E2E_ERR):'')+'.</p>')+'<p>✅ Clés reçues dans ce navigateur : équipe <b>'+esc(k.tid)+'</b>'+(k.mk?' · encadrement <b>'+esc(k.mid)+'</b>':'')+'.</p><p class="mut sm">Scellées par ton téléphone pour ce navigateur seulement : le moteur ne peut pas les lire. Elles restent dans ce navigateur (chiffrées) jusqu’à ta déconnexion.</p>':'<p class="mut">Pas de clé dans ce navigateur pour l’instant. Pour les recevoir : déconnecte-toi, puis reconnecte-toi en <b>validant sur ton téléphone</b> (appli 16.1 ou plus).</p>')+'</div>'}
 
 
 /* ---------- 16.2 : données ouvertes dans ce navigateur ----------
@@ -942,10 +955,12 @@ function e2eShape(o,r,uo){var u=r.me,pend=r.pend||[],lev={},cri={},newCri=[],sig
   delete o.csgT;delete o.qwo;delete o.cdm;o.me=u;o.box=undefined;o.docs=r.docs;return o}
 function e2eBuild(r,k){if(r.empty)return Promise.resolve({me:r.me,empty:true});
   return Promise.all([skeOpenB(r.raw,k),r.uiRaw?skeOpenB(r.uiRaw,k).catch(function(){return null}):Promise.resolve(null)]).then(function(a){return e2eShape(a[0],r,a[1])})}
-function getD(ok,err){var k=e2eKeys();
-  if(!k||!k.tk||!window.crypto||!crypto.subtle||typeof DecompressionStream=='undefined'||typeof TextEncoder=='undefined'){E2E=false;return run('getData',[S.tok],ok,err)}
-  function back(x){try{console.log('E2E → moteur',x)}catch(e){}E2E=false;run('getData',[S.tok],ok,err)}
-  run('getRaw',[S.tok],function(r){e2eBuild(r,k).then(function(d){E2E=true;ok(d)},back)},back)}
+function getD(ok,err){
+  if(!window.crypto||!crypto.subtle||typeof DecompressionStream=='undefined'||typeof TextEncoder=='undefined'){E2E=false;E2E_ERR='navigateur trop ancien (pas de déchiffrement possible)';return run('getData',[S.tok],ok,err)}
+  e2eLoad().then(function(k){
+    if(!k||!k.tk){E2E=false;E2E_ERR='pas de clé dans ce navigateur';return run('getData',[S.tok],ok,err)}
+    function back(x){var m=String(x&&x.message||x||'');try{console.log('E2E → moteur',x)}catch(e){}E2E=false;E2E_ERR=/inconnue|unknown|not found/i.test(m)?'moteur pas encore en 16.2':m.slice(0,120);run('getData',[S.tok],ok,err)}
+    run('getRaw',[S.tok],function(r){e2eBuild(r,k).then(function(d){E2E=true;E2E_ERR='';ok(d)},back)},back)})}
 function fpB(pub){return crypto.subtle.digest('SHA-256',b64u8(pub)).then(function(h){return Array.from(new Uint8Array(h).slice(0,2)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('').toUpperCase()})}
 function admE2E(){var l=(A&&A.ep)||[];if(!l.length)return '';var eng=l.filter(function(e){return e.e>e.k}),me=l.filter(function(e){return e.k>=e.e});
   return '<div class="card'+(eng.length?' warn':'')+'"><h2>🔐 Lecture des données du site (7 derniers jours)</h2><p class="mut sm" style="margin-top:0">« Dans le navigateur » : données ouvertes avec les clés reçues du téléphone. « Par le moteur » : ancien chemin (appli pas à jour, accès web seul, ou navigateur sans clé). La dernière étape ne pourra se faire que quand plus personne ne passe par le moteur.</p>'+
