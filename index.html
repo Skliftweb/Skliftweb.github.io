@@ -547,7 +547,7 @@ function initSig(){[].forEach.call(document.querySelectorAll('.sigw'),function(w
 function sigClear(i){var w=document.querySelector('.sigw[data-i="'+i+'"]'),c=w.querySelector('canvas');c.getContext('2d').clearRect(0,0,c.width,c.height);w.dataset.n='0'}
 function sigPng(w){var c=w.querySelector('canvas'),W=300,H=Math.round(c.height*W/c.width),o=document.createElement('canvas');o.width=W;o.height=H;var x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(c,0,0,W,H);return o.toDataURL('image/png').split(',')[1]}
 function csgGo(i){var q=myCsg()[i],w=document.querySelector('.sigw[data-i="'+i+'"]');if(+w.dataset.n<8){note('cm_'+i,'Signe dans le cadre.',1);return}if(!confirm('Contresigner ce protocole ?'))return;note('cm_'+i,'Envoi…');
-  run('csgSign',[S.tok,q.doc,sigPng(w)],function(){note('cm_'+i,'✅ Contresigné. Ton téléphone envoie le protocole contresigné à sa prochaine synchronisation.');setTimeout(refresh,1500)},function(e){note('cm_'+i,e,1)})}
+  run('csgSign',[S.tok,q.doc,sigPng(w),{ch:q.ch,cda:q.cda}],function(){note('cm_'+i,'✅ Contresigné. Ton téléphone envoie le protocole contresigné à sa prochaine synchronisation.');setTimeout(refresh,1500)},function(e){note('cm_'+i,e,1)})}
 function csgPdf(doc){withDocs(function(l){var d=l.filter(function(x){return x.id==doc||x.i==doc}).sort(function(a,b){return b.t-a.t})[0];if(d)pdf(d.i);else toast('Le PDF de ce protocole n’est pas sur le web (envoyé avant la 13.1, ou PDF sur le web désactivé).',1)})}
 
 /* ================= 15.1 : contre-signature des « web seul » ================= */
@@ -574,7 +574,7 @@ function sigImport(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new Fil
   sigSend(c.toDataURL('image/png').split(',')[1])};im.src=r.result};r.readAsDataURL(f)}
 function csgGoWo(i){var q=(D.csgWo||[])[i];var to=$('cto_'+i).value.split(/[\s,;]+/).map(function(x){return x.trim()}).filter(function(x){return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)});
   if(!to.length){note('cm_'+i,'Indique au moins un destinataire.',1);return}if(!confirm('Contresigner ce protocole avec ta signature enregistrée et l’envoyer à '+to.length+' destinataire(s) ?'))return;note('cm_'+i,'Envoi…');
-  run('csgSignWo',[S.tok,q.doc,to],function(r){note('cm_'+i,'✅ Contresigné. Le protocole part depuis le téléphone de '+esc(r.relay)+' dans quelques minutes.');setTimeout(refresh,1500)},function(e){note('cm_'+i,e,1)})}
+  run('csgSignWo',[S.tok,q.doc,to,{ch:q.ch,cda:q.cda,cdt:q.cdt,cdtm:q.cdtm}],function(r){note('cm_'+i,'✅ Contresigné. Le protocole part depuis le téléphone de '+esc(r.relay)+' dans quelques minutes.');setTimeout(refresh,1500)},function(e){note('cm_'+i,e,1)})}
 
 /* ================= 13.4 : déclencher un CRI ================= */
 var CRIPH=[];
@@ -653,7 +653,7 @@ function vQuiz(){var q=D.qz;if(!q)return '<div class="card">La question du jour 
     (done?'<p><b style="color:'+(q.pick==q.r?'#2E9E4F':'var(--error)')+'">'+(q.pick==q.r?'Bonne réponse !':'Raté, ce sera pour demain.')+'</b></p>'+(q.e?'<p>'+esc(q.e)+'</p>':''):'<p class="mut sm">Une seule réponse possible. Pas deux collègues n’ont la même question aujourd’hui !</p>')+'</div><p class="mut sm">Score : '+q.ok+' / '+q.n+(q.st>=2?' · série de '+q.st+' bonnes réponses 🔥':'')+'</p></div>';
   var r=D.qzr||[];if(r.length)h+='<div class="card"><h2>👥 Classement</h2>'+r.map(function(x,i){return '<div class="li" style="cursor:default"><b style="width:22px">'+(i+1)+'</b>'+avImg(x.by,28)+'<div class="x"><span>'+esc(x.by)+'</span><span class="mut sm">meilleure série : '+x.bs+'</span></div><b>'+x.ok+' / '+x.n+'</b></div>'}).join('')+'</div>';
   return h}
-function qzGo(i){[].forEach.call(document.querySelectorAll('.qa'),function(b){b.disabled=true});run('quizAnswer',[S.tok,i],function(r){D.qz.pick=i;D.qz.n++;if(r.ok){D.qz.ok++;D.qz.st++}else D.qz.st=0;show('quiz')},function(e){toast(e,1);show('quiz')})}
+function qzGo(i){[].forEach.call(document.querySelectorAll('.qa'),function(b){b.disabled=true});run('quizAnswer',[S.tok,i,{d:D.qz.d,o:D.qz.o}],function(r){D.qz.pick=i;D.qz.n++;if(r.ok==null?i===D.qz.r:r.ok){D.qz.ok++;D.qz.st++}else D.qz.st=0;show('quiz')},function(e){toast(e,1);show('quiz')})}
 
 /* ================= 13.5 : aide et quoi de neuf ================= */
 function vAide(){var f=D.faq||[],cats={};f.forEach(function(x){cats[x[0]]=1});
@@ -714,7 +714,7 @@ function fxStart(u){fxStop();if(!u||!u.season||(window.matchMedia&&matchMedia('(
   document.addEventListener('touchend',function(){if(y0!=null&&dy>90&&D)refresh();y0=null;dy=0;el.classList.add('hide');el.style.transform=''},{passive:true})})();
 
 /* ================= administration ================= */
-function vAdm(){$('app').innerHTML='<div class="card out mut">Chargement de l’administration…</div>';run('admData',[S.tok],function(r){A=r;admShow()},function(e){$('app').innerHTML='<div class="msg err">'+esc(e)+'</div>'})}
+function vAdm(){$('app').innerHTML='<div class="card out mut">Chargement de l’administration…</div>';run('admData',[S.tok],function(r){if(r&&!r.c&&r.craw){var k=e2eKeys();if(k&&k.tk)return skeOpenB(r.craw,k).then(function(o){return sxB(o,k)}).then(function(o){r.c=o;A=r;admShow()},function(){A=r;admShow()})}A=r;admShow()},function(e){$('app').innerHTML='<div class="msg err">'+esc(e)+'</div>'})}
 function people(){var c=(A.c&&A.c.usr)||[],g=((A.c&&A.c.gone)||[]).map(nz);return c.filter(function(u){return g.indexOf(nz(u.n))<0})}
 function admShow(){var c=A.c,h='<div class="card out"><div class="row"><h2 style="margin:0">🛡️ Administration</h2><span class="sp"></span><button class="btn txt s" onclick="vAdm()">Actualiser</button></div><p class="mut sm" style="margin-bottom:0">Données de ta console'+(c?' (envoyées '+ago(c.t)+')':'')+'. Les actions préparées ici partent seulement quand tu les valides sur ton téléphone (Administration › 🌐 SK Lift Web).</p></div>';
   if(!c)h+='<div class="card warn">Ta console n’a pas encore envoyé ses données (toutes les 30 minutes une fois l’adresse du web enregistrée).</div>';
@@ -966,11 +966,16 @@ function getD(ok,err){
   if(!window.crypto||!crypto.subtle||typeof DecompressionStream=='undefined'||typeof TextEncoder=='undefined'){E2E=false;E2E_ERR='navigateur trop ancien (pas de déchiffrement possible)';return run('getData',[S.tok],ok,err)}
   e2eLoad().then(function(k){
     if(!k||!k.tk){E2E=false;E2E_ERR=S.wo?'clé web pas encore ouverte (code perso)':'pas de clé dans ce navigateur';if(S.wo)setTimeout(wkFlow,600);return run('getData',[S.tok],ok,err)}
+    /* 16.6 : conducteur / responsable « web seul » : la clé d'encadrement est prête → on rouvre la clé web une fois (code perso) */
+    if(S.wo&&!k.mk&&!WKMK){WKMK=true;run('wkState',[S.tok],function(st){if(st&&st.mk){e2eForget();setTimeout(wkFlow,800)}},function(){})}
     function back(x){var m=String(x&&x.message||x||'');try{console.log('E2E → moteur',x)}catch(e){}E2E=false;E2E_ERR=/inconnue|unknown|not found/i.test(m)?'moteur pas encore à jour':m.slice(0,120);if(S.wo&&/absente/.test(m)){e2eForget();setTimeout(wkFlow,600)}run('getData',[S.tok],ok,err)}
     run('getRaw',[S.tok],function(r){e2eBuild(r,k).then(function(d){E2E=true;E2E_ERR='';ok(d)},back)},back)})}
 function fpB(pub){return crypto.subtle.digest('SHA-256',b64u8(pub)).then(function(h){return Array.from(new Uint8Array(h).slice(0,2)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('').toUpperCase()})}
-function admE2E(){var l=(A&&A.ep)||[];if(!l.length)return '';var eng=l.filter(function(e){return e.e>e.k}),me=l.filter(function(e){return e.k>=e.e});
-  return '<div class="card'+(eng.length?' warn':'')+'"><h2>🔐 Lecture des données du site (7 derniers jours)</h2><p class="mut sm" style="margin-top:0">« Dans le navigateur » : données ouvertes avec les clés reçues du téléphone. « Par le moteur » : ancien chemin (appli pas à jour, accès web seul, ou navigateur sans clé). La dernière étape ne pourra se faire que quand plus personne ne passe par le moteur.</p>'+
+function admStrict(){var st=A&&A.st;if(!st)return '';   /* 16.6 : bascule finale */
+  if(st.on)return '<p class="sm">✅ <b>Bascule finale faite</b> : le moteur n’a plus aucune clé de lecture. Retour possible depuis ta console (🔐 Chiffrement › « Repasser en mode moteur »).</p>';
+  return '<p class="sm">Bascule finale (console › 🔐 Chiffrement › Étape 4) : '+(st.why?'⏳ pas encore possible — '+esc(st.why):'✅ <b>prête</b>, rien ne bloque.')+'</p>'}
+function admE2E(){var l=(A&&A.ep)||[];if(!l.length&&!(A&&A.st))return '';var eng=l.filter(function(e){return e.e>e.k}),me=l.filter(function(e){return e.k>=e.e});
+  return '<div class="card'+(eng.length?' warn':'')+'"><h2>🔐 Lecture des données du site (7 derniers jours)</h2>'+admStrict()+'<p class="mut sm" style="margin-top:0">« Dans le navigateur » : données ouvertes avec les clés reçues du téléphone. « Par le moteur » : ancien chemin (appli pas à jour, accès web seul, ou navigateur sans clé). La dernière étape ne pourra se faire que quand plus personne ne passe par le moteur.</p>'+
     '<p><b>Par le moteur : '+eng.length+'</b>'+(eng.length?' — '+eng.map(function(e){return esc(e.n)+(e.wo?' (web seul)':'')+' · '+ago(e.e)}).join(', '):'')+'</p><p class="sm">Dans le navigateur : '+me.length+(me.length?' — '+me.map(function(e){return esc(e.n)}).join(', '):'')+'</p>'+
     ((A&&A.wk&&A.wk.length)?'<p class="sm">Clés web (web seul) : '+A.wk.map(function(w){return esc(w.n)+' '+({ok:'✅',wait:'⏳ en attente de ton téléphone',old:'🔄 à resceller',blocked:'🔒 bloquée'}[w.st]||w.st)}).join(' · ')+'</p>':'')+'</div>'}
 
@@ -984,6 +989,7 @@ function hex8(u){return Array.from(u).map(function(x){return ('0'+x.toString(16)
 function wkVh(pin,salt){return pbk(pin,cat8(salt,te8('|v')),100000).then(hex8)}
 function wkPinHtml(t,sub,btn,fn,two){return '<h2>🔐 '+t+'</h2><p class="sm">'+sub+'</p><p><input id="wkp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 chiffres" style="font-size:22px;letter-spacing:6px;width:100%"></p>'+
   (two?'<p><input id="wkp2" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Confirme" style="font-size:22px;letter-spacing:6px;width:100%"></p>':'')+'<p id="wkm" class="sm"></p><p><button class="btn" onclick="'+fn+'()">'+btn+'</button></p>'}
+var WKMK=false;
 function wkFlow(){if(!S||!S.wo||WKB)return;WKB=true;run('wkState',[S.tok],function(st){WKB=false;if(!st||st.st==='app')return;
   if(st.st==='none')ov(wkPinHtml('Choisis ton code perso','Il protège les données de ton équipe dans ce navigateur. Tu le saisiras à chaque nouveau navigateur ou après une déconnexion. Retiens-le bien : 5 erreurs le bloquent (ton administrateur peut le refaire).','Valider mon code','wkCreate',true));
   else if(st.st==='blocked')ov('<h2>🔒 Code perso bloqué</h2><p>Après 5 codes faux, ta clé web est bloquée. Demande à ton administrateur « 🔑 Refaire sa clé web » (appli SK Lift › SK Lift Web), puis reconnecte-toi.</p>');
@@ -998,7 +1004,9 @@ function wkCreate(){var a=($('wkp').value||'').trim(),b=($('wkp2').value||'').tr
    .then(function(enc){run('wkSet',[S.tok,{pub:pub,enc:u8b64(new Uint8Array(enc)),iv:u8b64(iv),salt:u8b64(salt),vh:vh}],function(){WKP=kp.privateKey;WKV=vh;wkWait()},function(e){wkMsg(e,1)})}).catch(function(e){wkMsg('Impossible de créer la clé : '+e,1)})}
 function wkWait(){ov('<h2>⏳ Clé en préparation</h2><p>Ton code perso est enregistré. Le téléphone de ton administrateur doit maintenant te transmettre la clé de l’équipe : c’est automatique, en général moins de 10 minutes quand son appli SK Lift est ouverte.</p><p class="mut sm">Tu peux continuer à utiliser le site en attendant : cette fenêtre se fermera toute seule.</p>');
   var tm=setInterval(function(){if(!S){clearInterval(tm);return}run('wkOpen',[S.tok,WKV],function(r){if(r&&r.st==='ready'){clearInterval(tm);wkFinish(WKP,r)}},function(){})},60000)}
-function wkFinish(pk,r){unseal(r.sk,pk).then(function(t){return kidOf(t).then(function(id){if(id!==r.tid)throw new Error('clé altérée');var o={tid:id,tk:u8b64(t)};try{sessionStorage.setItem('skw_k',JSON.stringify(o))}catch(e){}return e2eSave(o)})})
+function wkFinish(pk,r){var o={};unseal(r.sk,pk).then(function(t){return kidOf(t).then(function(id){if(id!==r.tid)throw new Error('clé altérée');o.tid=id;o.tk=u8b64(t)})})
+  .then(function(){if(!r.smk)return;return unseal(r.smk,pk).then(function(m){return kidOf(m).then(function(id){if(id!==r.mid)throw new Error('clé d’encadrement altérée');o.mid=id;o.mk=u8b64(m)})})})   /* 16.6 */
+  .then(function(){try{sessionStorage.setItem('skw_k',JSON.stringify(o))}catch(e){}return e2eSave(o)})
   .then(function(){closeOv();refresh()}).catch(function(e){wkMsg('Ouverture impossible : '+e,1)})}
 function wkUnlock(){var a=($('wkp').value||'').trim();if(!/^\d{6}$/.test(a))return wkMsg('Le code doit faire 6 chiffres.',1);wkMsg('Vérification…');
   run('wkState',[S.tok],function(st){var salt=b64u8(st.salt||'');wkVh(a,salt).then(function(vh){run('wkOpen',[S.tok,vh],function(r){
