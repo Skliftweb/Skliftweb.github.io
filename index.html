@@ -192,6 +192,8 @@ var MF=(function(){try{return JSON.parse(localStorage.getItem('skw_map')||'')}ca
 
 /* ================= outils ================= */
 function $(i){return document.getElementById(i)}
+/* 16.61 : pas de « XF XF12345 » */
+function xfL(x){x=String(x||'').trim();return /^xf/i.test(x)?x:'XF '+x}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fd(t){if(!t)return '';var d=new Date(t);return d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
 function frd(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?m[3]+'/'+m[2]+'/'+m[1]:esc(s)}
@@ -292,7 +294,7 @@ function status(o){var s='open';hist(o).forEach(function(e){var a=e.a;if(a=='ack
 function slab(s){return s=='ack'?'🟠 Pris en compte':s=='lift'?'✅ Levé':'🔴 Ouvert'}
 function act(e){var t=e.txt;return ({new:'⚠ CRI déclenché'+(t?' ('+t+')':''),ack:'👁 Pris en compte'+(t?' — « '+t+' »':''),note:'💬 Suivi'+(t?' — '+t:''),send:'📤 Transmis à '+(e.to||'')+(t?' — '+t:''),lift:'✅ Levé'+(t?' — « '+t+' »':''),reopen:'↩️ Rouvert'+(t?' — « '+t+' »':''),plan:'📅 Remise en état planifiée'+(t?' : '+t:'')}[e.a])||((STEPS[e.a]||e.a)+(t?' — '+t:''))}
 function cno(o){return o.no||('CRI-'+String(o.id).slice(-6))}
-function xf(o){var x=(o.xf||'').trim();return !x?'':/^xf/i.test(x)?x:'XF '+x}
+function xf(o){var x=(o.xf||'').trim();return !x?'':/^xf/i.test(x)?x:xfL(x)}
 function keysOf(o){return [o.bkey,o.xf,o.ov].map(K).filter(Boolean)}
 function step(o){var e=hist(o).filter(function(e){return STEPS[e.a]}).pop();return e?STEPS[e.a]+(e.a=='plan'&&e.txt?' ('+e.txt+')':''):''}
 function criFor(ks){return (D.cri||[]).filter(function(o){return keysOf(o).some(function(x){return ks.indexOf(x)>=0})})}
@@ -822,7 +824,7 @@ function croInit(){initSig();var c=CROP,q=$('crq');
   $('crph').onchange=function(){[].slice.call(this.files,0,8-CROPH.length).forEach(function(f){shrink(f,1280,.72,function(b){CROPH.push(b);croPv()})});this.value=''};
   croPv();croXs()}
 function croPv(){$('crpv').innerHTML=CROPH.map(function(b,i){return '<span style="position:relative;display:inline-block"><img src="data:image/jpeg;base64,'+b+'"><button class="btn txt s" style="position:absolute;top:0;right:0;padding:0 6px" onclick="CROPH.splice('+i+',1);croPv()">✕</button></span>'}).join('')}
-function croXs(){var c=CROP;$('crxs').innerHTML=c.xs.length?'<div class="lab">Autres appareils de la même opération ('+c.xs.length+')</div>'+c.xs.map(function(x,i){return '<div class="row sm">🛗 '+esc([x[1]?'XF '+x[1]:'',x[2]?'OV '+x[2]:''].filter(Boolean).join(' · ')||x[0])+'<span class="sp"></span><button class="btn txt s" onclick="CROP.xs.splice('+i+',1);croXs()">✕</button></div>'}).join(''):''}
+function croXs(){var c=CROP;$('crxs').innerHTML=c.xs.length?'<div class="lab">Autres appareils de la même opération ('+c.xs.length+')</div>'+c.xs.map(function(x,i){return '<div class="row sm">🛗 '+esc([x[1]?xfL(x[1]):'',x[2]?'OV '+x[2]:''].filter(Boolean).join(' · ')||x[0])+'<span class="sp"></span><button class="btn txt s" onclick="CROP.xs.splice('+i+',1);croXs()">✕</button></div>'}).join(''):''}
 function croSave(){var c=CROP;if(!c||!$('crda'))return;c.da=$('crda').value;c.lieu=$('crlieu').value.trim();c.xf=$('crxf').value.trim();c.rn=$('crrn').value.trim();c.re=$('crre').value.trim();c.bn=$('crbn').value.trim();c.be=$('crbe').value.trim();c.cmail=$('crcm').value.trim();c.nb=$('crnb').value.trim();c.obs=$('crobs').value.trim();if($('crkeep'))c.keep=$('crkeep').checked;
   var r=croRow(c.xf);if(r&&K(r.xf)!=K(CROP.ov)&&!c.ch){c.ch=r.np||'';c.ov=r.ov||'';c.bkey=r.ov||r.xf||'';c.ad=r.ad||'';c.vil=[r.cp,r.vil].filter(Boolean).join(' ');c.cd=r.cd||''}}
 function croGps(){if(!navigator.geolocation){toast('Position indisponible sur cet appareil',1);return}$('crgp').textContent='Recherche…';navigator.geolocation.getCurrentPosition(function(p){CROP.gps=p.coords.latitude.toFixed(6)+','+p.coords.longitude.toFixed(6);$('crgp').textContent='✅ position enregistrée'},function(){$('crgp').textContent='Position refusée ou indisponible'},{enableHighAccuracy:true,timeout:15000})}
@@ -833,7 +835,7 @@ function croMulti(){croSave();var c=CROP,main=croRow(c.xf)||croRow(c.ov),sel=c.x
     if(!main)return [];var a=K(main.ad),np=K(main.np),nx=num(main.xf),px=pre(main.xf);
     return rows.filter(function(r){if(r===main)return false;return (a&&K(r.ad)==a)||(np&&K(r.np)==np)||(nx!=null&&pre(r.xf)==px&&num(r.xf)!=null&&Math.abs(num(r.xf)-nx)<=10)}).slice(0,30)}
   function has(r){return sel.some(function(x){return (r.xf&&x[1]==r.xf)||(r.ov&&x[2]==r.ov)})}
-  function list(q){var l=sug(q);$('cmxl').innerHTML=l.length?l.map(function(r,i){return '<label class="sm" style="display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer"><input type="checkbox" data-i="'+i+'" style="width:auto;flex:none;margin:0"'+(has(r)?' checked':'')+'><span style="flex:1">'+esc([r.xf?'XF '+r.xf:'',r.ov?'OV '+r.ov:'',r.np,r.ad].filter(Boolean).join(' · '))+'</span></label>'}).join(''):'<p class="mut sm">'+(q?'Aucun appareil trouvé.':(main?'Pas d’autre appareil à la même adresse : cherche-le ci-dessus.':'Choisis d’abord l’appareil principal, ou cherche ci-dessus.'))+'</p>';
+  function list(q){var l=sug(q);$('cmxl').innerHTML=l.length?l.map(function(r,i){return '<label class="sm" style="display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer"><input type="checkbox" data-i="'+i+'" style="width:auto;flex:none;margin:0"'+(has(r)?' checked':'')+'><span style="flex:1">'+esc([r.xf?xfL(r.xf):'',r.ov?'OV '+r.ov:'',r.np,r.ad].filter(Boolean).join(' · '))+'</span></label>'}).join(''):'<p class="mut sm">'+(q?'Aucun appareil trouvé.':(main?'Pas d’autre appareil à la même adresse : cherche-le ci-dessus.':'Choisis d’abord l’appareil principal, ou cherche ci-dessus.'))+'</p>';
     [].forEach.call(document.querySelectorAll('#cmxl input'),function(cb){cb.onchange=function(){var r=l[+cb.dataset.i],t=[r.ov||r.xf||'',r.xf||'',r.ov||''];sel=sel.filter(function(x){return !((r.xf&&x[1]==r.xf)||(r.ov&&x[2]==r.ov))});if(cb.checked)sel.push(t);$('cmxn').textContent=sel.length}})}
   ov('<h2>＋ Plusieurs appareils sur cette remise</h2><p class="mut sm">Suggestions : même adresse, même chantier ou XF qui se suivent. Tu peux aussi chercher un appareil.</p><input id="cmxq" placeholder="Chercher (XF, OV, chantier, adresse)…"><div id="cmxl" style="max-height:50vh;overflow:auto;margin-top:8px"></div><p class="row"><button class="btn" id="cmxok">Valider (<span id="cmxn">'+sel.length+'</span>)</button></p>');
   $('cmxq').oninput=function(){list(this.value.trim())};list('');
