@@ -335,7 +335,7 @@ window.addEventListener('resize',function(){[].forEach.call(document.querySelect
 
 /* ================= vues ================= */
 function freshness(){var old=Date.now()-D.t>3*3600e3;
-  return '<div class="card '+(old?'warn':'out')+'" style="padding:8px 12px"><div class="row"><span class="sm">'+(D.own?'Données de ton téléphone':D.wo?'Données de ton agence (téléphone de '+esc(D.by)+')':'Données du téléphone de '+esc(D.by))+' · '+ago(D.t)+(old?' — ⚠ plus de 3 h':'')+'</span><span class="sp"></span>'+meChip()+'<button class="btn txt s" onclick="askUpd()">🔄 Demander une mise à jour</button><button class="btn txt s" onclick="refresh()">Actualiser</button></div><div id="um"></div></div>'}
+  return '<div class="card '+(old?'warn':'out')+'" style="padding:8px 12px"><div class="row"><span class="sm">'+(D.own?'Données de ton téléphone':'Données de l’agence')+' · '+ago(D.t)+(old?' — ⚠ plus de 3 h':'')+'</span><span class="sp"></span>'+meChip()+'<button class="btn txt s" onclick="askUpd()">🔄 Demander une mise à jour</button><button class="btn txt s" onclick="refresh()">Actualiser</button></div><div id="um"></div></div>'}
 function askUpd(){note('um','Envoi…');run('askRefresh',[S.tok],function(r){note('um',r)},function(e){note('um',e,1)})}
 function show(v){if(D&&D.wo&&['home','map','cri','res','cro','base'].concat(S&&(S.ro=='cdt'||S.ro=='resp')?['csg']:[]).indexOf(v)<0)v='home';V=v;if(!D)return;var a=$('app');var mn=document.querySelector('main');if(mn)mn.classList.toggle('narrow',['map','cri','res','base','home','team','doc'].indexOf(v)<0);a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade');if(v=='home')fxStart(D.ui);else fxStop();if(MAP){MAP.remove();MAP=null;MK=null}SEL=null;
   if(v=='adm'){vAdm();return}
