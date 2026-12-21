@@ -967,7 +967,7 @@ function e2eBuild(r,k){if(r.empty)return Promise.resolve({me:r.me,empty:true});
 function getD(ok,err){
   if(!window.crypto||!crypto.subtle||typeof DecompressionStream=='undefined'||typeof TextEncoder=='undefined'){E2E=false;E2E_ERR='navigateur trop ancien (pas de déchiffrement possible)';return run('getData',[S.tok],ok,err)}
   e2eLoad().then(function(k){
-    if(!k||!k.tk){E2E=false;E2E_ERR=S.wo?'clé web pas encore ouverte (code perso)':'pas de clé dans ce navigateur';if(S.wo)setTimeout(wkFlow,600);return run('getData',[S.tok],ok,err)}
+    if(!k||!k.tk){E2E=false;E2E_ERR=S.wo?'clé web pas encore ouverte (code perso)':'pas de clé dans ce navigateur';setTimeout(wkFlow,600);return run('getData',[S.tok],ok,function(e){if(/navigateur/.test(String(e))&&S.wo!==false)e='Saisis ton code perso pour ouvrir les données (fenêtre ouverte). Si elle n’apparaît pas : recharge la page.';err(e)})}
     /* 16.6 : conducteur / responsable « web seul » : la clé d'encadrement est prête → on rouvre la clé web une fois (code perso) */
     if(S.wo&&!k.mk&&!WKMK){WKMK=true;run('wkState',[S.tok],function(st){if(st&&st.mk){e2eForget();setTimeout(wkFlow,800)}},function(){})}
     function back(x){var m=String(x&&x.message||x||'');try{console.log('E2E → moteur',x)}catch(e){}E2E=false;E2E_ERR=/inconnue|unknown|not found/i.test(m)?'moteur pas encore à jour':m.slice(0,120);if(S.wo&&/absente/.test(m)){e2eForget();setTimeout(wkFlow,600)}run('getData',[S.tok],ok,err)}
@@ -992,7 +992,7 @@ function wkVh(pin,salt){return pbk(pin,cat8(salt,te8('|v')),100000).then(hex8)}
 function wkPinHtml(t,sub,btn,fn,two){return '<h2>🔐 '+t+'</h2><p class="sm">'+sub+'</p><p><input id="wkp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 chiffres" style="font-size:22px;letter-spacing:6px;width:100%"></p>'+
   (two?'<p><input id="wkp2" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Confirme" style="font-size:22px;letter-spacing:6px;width:100%"></p>':'')+'<p id="wkm" class="sm"></p><p><button class="btn" onclick="'+fn+'()">'+btn+'</button></p>'}
 var WKMK=false;
-function wkFlow(){if(!S||!S.wo||WKB)return;WKB=true;run('wkState',[S.tok],function(st){WKB=false;if(!st||st.st==='app')return;
+function wkFlow(){if(!S||WKB)return;   /* 16.92 : le moteur décide (st « app » = pas web seul) — S.wo n'était jamais rempli */WKB=true;run('wkState',[S.tok],function(st){WKB=false;if(!st||st.st==='app')return;
   if(st.st==='none')ov(wkPinHtml('Choisis ton code perso','Il protège les données de ton équipe dans ce navigateur. Tu le saisiras à chaque nouveau navigateur ou après une déconnexion. Retiens-le bien : 5 erreurs le bloquent (ton administrateur peut le refaire).','Valider mon code','wkCreate',true));
   else if(st.st==='blocked')ov('<h2>🔒 Code perso bloqué</h2><p>Après 5 codes faux, ta clé web est bloquée. Demande à ton administrateur « 🔑 Refaire sa clé web » (appli SK Lift › SK Lift Web), puis reconnecte-toi.</p>');
   else if(st.st==='wait'&&WKP){wkWait()}
