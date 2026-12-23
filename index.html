@@ -471,7 +471,9 @@ function pdf(id){ov('<p class="mut">Téléchargement du PDF…</p>');
   function(e){toast(e,1)})}
 
 /* ---- base et fiche chantier ---- */
-function vBase(){return '<input id="q" placeholder="🔍 OV, XF, chantier, ville, client…" value="'+esc(F.bq)+'"><div class="card" style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>OV / XF</th><th>Chantier</th><th>Avancement</th><th>Conducteur</th></tr></thead><tbody id="bl">'+bRows(F.bq)+'</tbody></table><p class="row mut sm">Touche une ligne pour la fiche du chantier.<span class="sp"></span><button class="btn txt s" onclick="xl(\'base\')">⬇ Excel</button></p></div>'}
+function vBase(){return '<input id="q" placeholder="🔍 OV, XF, chantier, ville, client…" value="'+esc(F.bq)+'"><div class="card" style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>OV / XF</th><th>Chantier</th><th>Avancement</th><th>Conducteur</th></tr></thead><tbody id="bl">'+bRows(F.bq)+'</tbody></table><p class="row mut sm">Touche une ligne pour la fiche du chantier.<span class="sp"></span>'+(isAdm()?'<button class="btn txt s" onclick="xl(\'base\')">⬇ Excel</button>':'')+'</p></div>'}
+/* 23/12/2026 : export de la base réservé à l'administrateur */
+function isAdm(){return !!(D&&D.me&&D.me.adm===true)}
 function stageOf(r){var p=PK[K(r.ov)]||PK[K(r.xf)];if(!p)return '<span class="mut sm">—</span>';var dn=p.pg,l=dn?plast(dn):-1;
   return '<span style="color:'+(TCOL[p.ft]||TCOL.base)+'">●</span> <span class="sm">'+(l>=0?esc(PSTEPS[l])+' ('+ppct(l,dn)+' %)':'Rien de fait')+'</span>'+(p.cr?' <span title="CRI en cours" style="color:#D32F2F">⚠</span>':'')+(p.st?' ⭐':'')+(p.al==2?' 🔴':p.al==1?' 🟡':'')}
 function bRows(q){q=nz(q);var n=0,h='';
@@ -644,7 +646,7 @@ function shrink(f,max,q,cb){var r=new FileReader();r.onload=function(){var im=ne
 
 /* ================= 13.4 : exports Excel ================= */
 function needXlsx(cb){if(window.XLSX)return cb();var sc=document.createElement('script');sc.src='vendor/xlsx-0.18.5.full.min.js';sc.onload=cb;sc.onerror=function(){toast('Module Excel indisponible (connexion ?).',1)};document.head.appendChild(sc)}
-function xl(w){needXlsx(function(){var rows=[],name='';
+function xl(w){if(w=='base'&&!isAdm()){toast('Export réservé à l’administrateur.',1);return}needXlsx(function(){var rows=[],name='';
   if(w=='cri'){name='CRI';(D.cri||[]).filter(myCri).forEach(function(o){var s=status(o),h=hist(o);rows.push({'N°':cno(o),'Statut':slab(s).replace(/^\S+ /,''),'Étape':step(o),'Type':(TYPES[o.type]||o.type||'').replace(/^\S+ /,''),'Gravité':(GRAV[o.grav]||'').replace(/^\S+ /,''),'Chantier':o.ch||'','XF':o.xf||'','OV':o.ov||'','Adresse':[o.ad,o.vil].filter(Boolean).join(', '),'Déclenché le':fd(o.t),'Par':o.by||'','Conducteur':o.cdt||'','Description':o.txt||'','Dernier suivi':h.length?fd(h[h.length-1].t)+' — '+act(h[h.length-1]):''})})}
   if(w=='res'){name='Réserves';resList().forEach(function(r){r.l.forEach(function(x){rows.push({'Chantier':r.ch||'','XF':r.xf||'','OV':r.ov||'','Protocole du':frd(r.da),'Technicien':r.by||'','Conducteur':r.cdt||'','Catégorie':x.c||'','Réserve':x.t||''})})})}
   if(w=='liv'){name='Réserves livraison';rdList().forEach(function(r){r.rs.forEach(function(t){var s=rdS(r,t),h=rdH(r,t),l=h.filter(function(e){return e.a=='lift'}).pop(),st=rdStep(r,t);rows.push({'Chantier':r.ch||'','XF':r.xf||'','OV':r.ov||'','PV du':frd(r.da),'Réceptionné par':r.by||'','Conducteur':r.cdt||'','Réserve':t,'État':s=='lift'?'Levée':s=='ack'?'En cours':'À traiter','Étape':st?rdAct(st):'','Levée par':s=='lift'&&l?l.by:'','Levée le':s=='lift'&&l?new Date(l.t).toLocaleDateString('fr-FR'):'','Sans avancée (j)':s=='lift'?'':rdIdle(r,t)})})})}
